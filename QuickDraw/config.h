@@ -24,6 +24,7 @@
 #define PIN_LED_WIN_P1     5        /* PORTD bit 5 (see hal_leds.c) */
 #define PIN_LED_WIN_P2     6        /* PORTD bit 6 (see hal_leds.c) */
 #define PIN_BUZZER         8        /* tone() uses Timer2 */
+#define PIN_POT            PIN_A0   /* potentiometer wiper: difficulty level (ADC) */
 #define PIN_RANDOM_NOISE   PIN_A1   /* left unconnected: noise for the random seed */
 /* A4 (SDA) and A5 (SCL) are used by the I2C display. */
 
@@ -84,11 +85,15 @@
 #define BACKLIGHT_TIMEOUT_MS   60000UL   /* backlight off after 1 min idle */
 
 /* ------------------------------------------------------------------ */
-/* Difficulty level (changed with the LEVEL command on the UART)       */
+/* Difficulty level: the potentiometer (in IDLE) or the LEVEL command */
 /* ------------------------------------------------------------------ */
 #define LEVEL_MIN              1
 #define LEVEL_MAX              3
-#define LEVEL_DEFAULT          2
+
+/* The ADC range 0..1023 is split into 3 equal parts, one per level.   */
+#define POT_SAMPLE_MS          100UL    /* read the pot 10 times a second */
+#define POT_HYSTERESIS         40       /* must pass a border by this much */
+#define POT_STABLE_SAMPLES     3        /* same new level 3 reads in a row */
 
 /* ------------------------------------------------------------------ */
 /* Sounds                                                             */

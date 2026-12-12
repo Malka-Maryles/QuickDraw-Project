@@ -83,6 +83,10 @@ typedef struct {
     /* Periodic tasks */
     uint32_t  last_activity_ms;
     uint32_t  last_display_ms;
+    uint32_t  last_pot_ms;
+    uint8_t   pot_level;                 /* last stable level read from the pot */
+    uint8_t   pot_candidate;             /* new level being confirmed */
+    uint8_t   pot_count;                 /* reads in a row that gave pot_candidate */
     uint32_t  last_blink_ms;
     bool      blink_on;
 
@@ -220,12 +224,65 @@ static void show_idle_screen(void)
     show_score();
 }
 
-/* Set by the LEVEL command. */
+/* Set by the LEVEL command or by the potentiometer. */
 static void set_level(uint8_t level)
 {
     g.level = level;
     if (g.state == STATE_IDLE) {
         show_idle_screen();
+    }
+}
+
+/* Raw ADC value -> level 1..3 (three equal parts of 0..1023). */
+static uint8_t pot_to_level(uint16_t raw)
+{
+    return (uint8_t)(LEVEL_MIN + ((uint32_t)raw * (LEVEL_MAX - LEVEL_MIN + 1)) / 1024u);
+}
+
+/* Distance from the nearest border between two levels. */
+static uint16_t pot_border_distance(uint16_t raw)
+{
+    uint16_t best = 1024;
+    for (uint8_t i = 1; i <= LEVEL_MAX - LEVEL_MIN; i++) {
+        uint16_t border = (uint16_t)((1024UL * i) / (LEVEL_MAX - LEVEL_MIN + 1));
+        uint16_t d = raw > border ? raw - border : border - raw;
+        if (d < best) best = d;
+    }
+    return best;
+}
+
+/*
+ * Potentiometer, sampled in IDLE only, so the level never changes in the
+ * middle of a match. A new level is accepted only when the reading is
+ * POT_HYSTERESIS away from a border and repeats POT_STABLE_SAMPLES times:
+ * noise or a shaky contact cannot make the level jump back and forth.
+ * The pot wins only when it moves to a new level, so a LEVEL command stays
+ * in force until someone turns the knob.
+ */
+static void sample_pot(uint32_t now)
+{
+    if (g.state != STATE_IDLE || now - g.last_pot_ms < POT_SAMPLE_MS) {
+        return;
+    }
+    g.last_pot_ms = now;
+
+    uint16_t raw   = hal_analog_read_pot();
+    uint8_t  level = pot_to_level(raw);
+
+    if (level == g.pot_level || pot_border_distance(raw) < POT_HYSTERESIS) {
+        g.pot_count = 0;
+        return;
+    }
+    if (level != g.pot_candidate) {
+        g.pot_candidate = level;
+        g.pot_count     = 0;
+    }
+    if (++g.pot_count >= POT_STABLE_SAMPLES) {
+        g.pot_level = level;
+        g.pot_count = 0;
+        note_activity();
+        set_level(level);
+        report(PSTR("LEVEL %u (POT %u)"), level, raw);
     }
 }
 
@@ -788,7 +845,8 @@ void game_init(void)
 {
     srandom(hal_analog_read_noise() ^ micros());
 
-    g.level            = LEVEL_DEFAULT;
+    g.pot_level        = pot_to_level(hal_analog_read_pot());
+    g.level            = g.pot_level;
     g.last_activity_ms = millis();
     reset_match();
 
@@ -815,6 +873,7 @@ void game_update(void)
 
     /* 2. Everything else, each at its own rate. */
     handle_command();
+    sample_pot(now);
     refresh_display(now);
     manage_backlight(now);
 }

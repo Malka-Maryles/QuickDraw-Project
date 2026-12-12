@@ -7,7 +7,13 @@
 
 void hal_analog_init(void)
 {
+    pinMode(PIN_POT, INPUT);
     pinMode(PIN_RANDOM_NOISE, INPUT);
+}
+
+uint16_t hal_analog_read_pot(void)
+{
+    return (uint16_t)analogRead(PIN_POT);
 }
 
 uint16_t hal_analog_read_noise(void)
