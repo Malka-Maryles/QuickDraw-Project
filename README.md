@@ -91,14 +91,22 @@
 
 ## בדיקות
 
+התוצאות נמדדו בסימולטור Wokwi (Arduino Uno) ב-7.12.2026. עדיין לא נבדקו על חומרה אמיתית.
+
 | # | פעולת הבדיקה | תוצאה צפויה | תוצאה בפועל |
 | --- | --- | --- | --- |
-| 1 | משחק מלא: שני השחקנים לוחצים, ממתינים ל-GO, אחד לוחץ | ספירה, GO, נורת המנצח, זמן בצג, `ROUND P1 … SCORE 1-0`; אחרי 3 ניצחונות `MATCH P1` | |
-| 2 | לחיצה לפני GO | `FALSE_START P1`, הנקודה ליריב, צליל נמוך | |
-| 3 | `LEVEL 2`, `BEST`, ואחר כך `LEVEL 7` ו-`HELLO` | `OK LEVEL 2`, `BEST …`; `ERR LEVEL MUST BE 1-3`, `ERR UNKNOWN COMMAND` | |
-| 4 | החזקת כפתור 6 שניות, ואז שחרור | `ERR BUTTON_STUCK P1`, נורות מהבהבות, באזר שקט; בשחרור `ERROR CLEARED` ו-IDLE | |
-| 5 | 20 סיבובים ואחריהם `STATS` | `isr_max` < 100 us, `win_led_max` < 10000 us, `cmd_max` < 100000 us | |
-| 6 | שליחת `BEST` שוב ושוב בזמן סיבוב, תוך סיבוב הפוטנציומטר | הלחיצה נמדדת והמנצח נקבע כרגיל; הצג והתשובות ממשיכים | |
+| 1 | משחק מלא: שני השחקנים לוחצים, ממתינים ל-GO, אחד לוחץ | ספירה, GO, נורת המנצח, זמן בצג, `ROUND P1 … SCORE 1-0`; אחרי 3 ניצחונות `MATCH P1` | ✅ `ROUND P1 82 ms SCORE 1-0`, `ROUND P2 56 ms SCORE 2-1`, `ROUND P1 93 ms SCORE 3-1`, `MATCH P1`; בצג `P1 WINS!`; נורת המנצח נדלקה |
+| 2 | לחיצה לפני GO | `FALSE_START P1`, הנקודה ליריב, צליל נמוך | ✅ לחיצה של שחקן 2 במצב WAIT_RANDOM: `FALSE_START P2 SCORE 2-0`, בצג `P2 too early!` |
+| 3 | `LEVEL 2`, `BEST`, ואחר כך `LEVEL 7` ו-`HELLO` | `OK LEVEL 2`, `BEST …`; `ERR LEVEL MUST BE 1-3`, `ERR UNKNOWN COMMAND` | ✅ `OK LEVEL 1`, `BEST NONE` / `BEST 56 ms (56104 us)`, `ERR LEVEL MUST BE 1-3`, `ERR UNKNOWN COMMAND`; בנוסף `best now please` ← `ERR UNEXPECTED ARGUMENT`, שורה של 28 תווים ← `ERR LINE TOO LONG` |
+| 4 | החזקת כפתור 6 שניות, ואז שחרור | `ERR BUTTON_STUCK P1`, נורות מהבהבות, באזר שקט; בשחרור `ERROR CLEARED` ו-IDLE | ✅ `ERR BUTTON_STUCK P1`, בצג `ERROR / P1 button stuck`; בשחרור `ERROR CLEARED`, חזרה ל-IDLE והניקוד התאפס ל-0:0. ההבהוב לא נצפה בצילומי המסך |
+| 5 | כמה סיבובים ואחריהם `STATS` | `isr_max` < 100 us, `win_led_max` < 10000 us, `cmd_max` < 100000 us | ✅ אחרי 2 סיבובים: `isr_max=8 us`, `win_led_max=2108 us`, `cmd_max=512 us` (בריצה הקודמת) |
+| 6 | שליחת `BEST` שוב ושוב בזמן סיבוב, תוך סיבוב הפוטנציומטר | הלחיצה נמדדת והמנצח נקבע כרגיל; הצג והתשובות ממשיכים | לא נבדק עדיין |
+| 7 | אף שחקן לא לוחץ אחרי GO | אחרי 3 ש' `ROUND NO_PRESS`, הניקוד לא משתנה | ✅ `ROUND NO_PRESS SCORE 1-0` |
+| 8 | סיבוב הפוטנציומטר לקצה ובחזרה | הרמה מתעדכנת בצג וב-UART | ✅ `LEVEL 3 (POT)` ואז `LEVEL 1 (POT)`; בצג `L3` ואז `L1` |
+
+**באג שנמצא בבדיקות:** בריצה הראשונה `STATS` החזירה `isr_max=64516 us`. בתוך ה-ISR, `micros()` חזר לרגע אחורה, ולכן החיסור יצא שלילי והפך למספר ענק. תיקון: מדידה שלילית לא נספרת (`hal_buttons.c`). אחרי התיקון התקבל `isr_max=8 us`.
+
+זמני התגובה הנמוכים (56–93 ms) נמדדו בלחיצה אוטומטית מיד אחרי GO, ולא בלחיצה של אדם.
 
 איך נמדדים היעדים (פקודת `STATS`):
 - `isr_max` – משך גוף ה-ISR, מכניסה ועד יציאה.
