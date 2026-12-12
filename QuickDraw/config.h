@@ -35,6 +35,7 @@
 #define UART_LINE_MAX      24       /* longest accepted command line (chars) */
 
 #define LCD_I2C_ADDR       0x27     /* some modules use 0x3F */
+#define LCD_I2C_TIMEOUT_US 3000UL   /* give up on a silent LCD after 3 ms */
 #define LCD_COLS           16
 #define LCD_ROWS           2
 
