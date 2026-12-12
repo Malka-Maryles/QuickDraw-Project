@@ -13,7 +13,7 @@
 #define NUM_PLAYERS        2
 #define PLAYER_1           0
 #define PLAYER_2           1
-#define WINS_TO_MATCH      3        /* best of 5 = first to 3 */
+#define ROUNDS_PER_MATCH   5        /* every round counts; most wins takes the match */
 
 /* ------------------------------------------------------------------ */
 /* Pins                                                               */
