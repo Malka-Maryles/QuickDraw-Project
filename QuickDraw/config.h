@@ -54,27 +54,31 @@
 #define COUNTDOWN_STEP_MS      1000UL
 #define COUNTDOWN_FLASH_MS     200UL    /* LEDs on at the start of each step */
 #define REACT_TIMEOUT_MS       5000UL   /* nobody answered after GO */
-#define RESULT_SHOW_MS         2000UL   /* part of the pause between rounds */
-#define FALSE_START_SHOW_MS    2000UL   /* part of the pause between rounds */
-#define ROUND_PAUSE_MIN_MS     3000UL   /* random pause between rounds, counted */
-#define ROUND_PAUSE_MAX_MS     7000UL   /* from the end of the previous round   */
+#define RESULT_SHOW_MS         1000UL   /* part of the pause between rounds */
+#define FALSE_START_SHOW_MS    1000UL   /* part of the pause between rounds */
+
+/* The level sets the random pause between rounds, counted from the end of
+ * the previous round: the higher the level, the shorter and the less time
+ * to get ready. */
+#define PAUSE_L1_MIN_MS        3000UL   /* level 1 - 3.0 .. 5.0 s */
+#define PAUSE_L1_MAX_MS        5000UL
+#define PAUSE_L2_MIN_MS        2000UL   /* level 2 - 2.0 .. 3.5 s */
+#define PAUSE_L2_MAX_MS        3500UL
+#define PAUSE_L3_MIN_MS        1200UL   /* level 3 - 1.2 .. 2.2 s */
+#define PAUSE_L3_MAX_MS        2200UL
 #define STUCK_LIMIT_MS         5000UL   /* held longer than this = stuck button */
 #define ERROR_BLINK_MS         250UL
 
 /* Blink challenge: the GO LED blinks BLINKS_MIN..BLINKS_MAX times, with a
  * beep on each blink. From the last blink on, each player presses exactly
- * that many times. The level sets the blink speed. */
+ * that many times. Blink timing is the same at every level. */
 #define BLINKS_MIN             1
 #define BLINKS_MAX             3
-#define BLINK_L1_ON_MS         400      /* level 1 - slow   */
-#define BLINK_L1_OFF_MS        500
-#define BLINK_L2_ON_MS         300      /* level 2 - medium */
-#define BLINK_L2_OFF_MS        400
-#define BLINK_L3_ON_MS         200      /* level 3 - fast   */
-#define BLINK_L3_OFF_MS        300
+#define BLINK_ON_MS            200      /* LED on (with a beep) */
+#define BLINK_OFF_MS           300      /* gap before the next blink */
 #define ANSWER_LOCK_US         700000UL  /* 0.7 s with no press = answer is final */
 
-#if RESULT_SHOW_MS > ROUND_PAUSE_MIN_MS || FALSE_START_SHOW_MS > ROUND_PAUSE_MIN_MS
+#if RESULT_SHOW_MS > PAUSE_L3_MIN_MS || FALSE_START_SHOW_MS > PAUSE_L3_MIN_MS
 #error "the result is shown during the pause, so it must fit in the shortest pause"
 #endif
 

@@ -6,10 +6,11 @@
  *   BLINKS --GO LED blinks with a beep; the last of 1..3 blinks--> REACT
  *   REACT --each player presses as many times as the blinks; an answer is
  *           final after 0.7 s without a press; first correct answer wins-->
- *           RESULT --2 s--> WAIT_RANDOM of the next round, or IDLE after the last
+ *           RESULT --1 s--> WAIT_RANDOM of the next round, or IDLE after the last
  *   COUNTDOWN / WAIT_RANDOM / BLINKS --press before the last blink--> FALSE_START
- *           --2 s--> WAIT_RANDOM of the next round, or IDLE after the last
- *   Between rounds there is no countdown: result + random wait = 3..7 s.
+ *           --1 s--> WAIT_RANDOM of the next round, or IDLE after the last
+ *   Between rounds there is no countdown: result + random wait, whose length
+ *   depends on the level (L1 3-5 s, L2 2-3.5 s, L3 1.2-2.2 s).
  *   any state --button held > 5 s--> ERROR --all buttons released--> IDLE
  *
  * Every state has an "enter" function (runs once) and an "update" function
@@ -201,12 +202,13 @@ static void note_activity(void)
 /* ================================================================== */
 /* Difficulty level                                                    */
 /* ================================================================== */
-static void blink_times_ms(uint8_t level, uint16_t *on_ms, uint16_t *off_ms)
+/* The level sets the pause between rounds (shorter = harder). */
+static void pause_range_ms(uint8_t level, uint32_t *min_ms, uint32_t *max_ms)
 {
     switch (level) {
-    case 1:  *on_ms = BLINK_L1_ON_MS; *off_ms = BLINK_L1_OFF_MS; break;
-    case 2:  *on_ms = BLINK_L2_ON_MS; *off_ms = BLINK_L2_OFF_MS; break;
-    default: *on_ms = BLINK_L3_ON_MS; *off_ms = BLINK_L3_OFF_MS; break;
+    case 1:  *min_ms = PAUSE_L1_MIN_MS; *max_ms = PAUSE_L1_MAX_MS; break;
+    case 2:  *min_ms = PAUSE_L2_MIN_MS; *max_ms = PAUSE_L2_MAX_MS; break;
+    default: *min_ms = PAUSE_L3_MIN_MS; *max_ms = PAUSE_L3_MAX_MS; break;
     }
 }
 
@@ -438,11 +440,12 @@ static void update_countdown(const ButtonEvents *events)
 /* State: WAIT_RANDOM                                                  */
 /* ================================================================== */
 /* The result was already shown for RESULT_SHOW_MS, so the pause between
- * rounds is ROUND_PAUSE_MIN_MS..ROUND_PAUSE_MAX_MS in total. */
+ * rounds, in total, is a random time in the range of the current level. */
 static void enter_wait_random(void)
 {
-    uint32_t pause_ms = ROUND_PAUSE_MIN_MS +
-                        (uint32_t)random() % (ROUND_PAUSE_MAX_MS - ROUND_PAUSE_MIN_MS + 1);
+    uint32_t min_ms, max_ms;
+    pause_range_ms(g.level, &min_ms, &max_ms);
+    uint32_t pause_ms = min_ms + (uint32_t)random() % (max_ms - min_ms + 1);
     g.wait_ms = pause_ms - RESULT_SHOW_MS;
     hal_leds_set_all(false);
     show(0, PSTR("Count blinks!"));
@@ -465,13 +468,10 @@ static void update_wait_random(const ButtonEvents *events)
 /* One blink: GO LED on with a beep. It goes off in update_blinks/update_react. */
 static void blink_start(void)
 {
-    uint16_t on_ms, off_ms;
-    blink_times_ms(g.level, &on_ms, &off_ms);
-
     g.blink_on      = true;
     g.last_blink_ms = millis();
     hal_leds_set(LED_GO, true);
-    hal_buzzer_beep(TONE_GO_HZ, on_ms);
+    hal_buzzer_beep(TONE_GO_HZ, BLINK_ON_MS);
 }
 
 /* The last blink starts the REACT state: from then on, presses count. */
@@ -499,17 +499,14 @@ static void update_blinks(const ButtonEvents *events)
         return;
     }
 
-    uint16_t on_ms, off_ms;
-    blink_times_ms(g.level, &on_ms, &off_ms);
-
     uint32_t now     = millis();
     uint32_t elapsed = now - g.last_blink_ms;
 
-    if (g.blink_on && elapsed >= on_ms) {
+    if (g.blink_on && elapsed >= BLINK_ON_MS) {
         g.blink_on      = false;
         g.last_blink_ms = now;
         hal_leds_set(LED_GO, false);
-    } else if (!g.blink_on && elapsed >= off_ms) {
+    } else if (!g.blink_on && elapsed >= BLINK_OFF_MS) {
         next_blink();
     }
 }
@@ -546,9 +543,7 @@ static void update_react(const ButtonEvents *events)
 
     /* End of the last blink. */
     if (g.blink_on) {
-        uint16_t on_ms, off_ms;
-        blink_times_ms(g.level, &on_ms, &off_ms);
-        if (millis() - g.last_blink_ms >= on_ms) {
+        if (millis() - g.last_blink_ms >= BLINK_ON_MS) {
             g.blink_on = false;
             hal_leds_set(LED_GO, false);
         }
