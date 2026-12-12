@@ -20,6 +20,11 @@ static bool s_backlight_on;
 
 void hal_display_init(void)
 {
+    /* Without a timeout, a missing or badly wired LCD freezes the whole
+     * board inside the I2C library. With it, the game runs without a screen. */
+    Wire.begin();
+    Wire.setWireTimeout(LCD_I2C_TIMEOUT_US, true);
+
     s_lcd.init();                 /* also clears the screen */
     s_lcd.backlight();
     s_backlight_on = true;
