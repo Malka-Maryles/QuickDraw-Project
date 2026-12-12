@@ -3,12 +3,13 @@
  *
  *   IDLE --both press within 0.5 s (once per match)--> COUNTDOWN
  *   COUNTDOWN --3 beeps--> WAIT_RANDOM --random time--> BLINKS
- *   BLINKS --GO LED blinks 1..3 times--> REACT (GO LED stays on, beep)
+ *   BLINKS --GO LED blinks with a beep; the last of 1..3 blinks--> REACT
  *   REACT --each player presses as many times as the blinks; an answer is
  *           final after 0.7 s without a press; first correct answer wins-->
- *           RESULT --2.5 s--> next round (COUNTDOWN), or IDLE after the last
- *   COUNTDOWN / WAIT_RANDOM / BLINKS / REACT --press before GO--> FALSE_START
- *           --2 s--> next round, or IDLE after the last
+ *           RESULT --2 s--> WAIT_RANDOM of the next round, or IDLE after the last
+ *   COUNTDOWN / WAIT_RANDOM / BLINKS --press before the last blink--> FALSE_START
+ *           --2 s--> WAIT_RANDOM of the next round, or IDLE after the last
+ *   Between rounds there is no countdown: result + random wait = 3..7 s.
  *   any state --button held > 5 s--> ERROR --all buttons released--> IDLE
  *
  * Every state has an "enter" function (runs once) and an "update" function
@@ -196,12 +197,12 @@ static void note_activity(void)
 /* ================================================================== */
 /* Difficulty level                                                    */
 /* ================================================================== */
-static void wait_range_ms(uint8_t level, uint16_t *min_ms, uint16_t *max_ms)
+static void blink_times_ms(uint8_t level, uint16_t *on_ms, uint16_t *off_ms)
 {
     switch (level) {
-    case 1:  *min_ms = WAIT_L1_MIN_MS; *max_ms = WAIT_L1_MAX_MS; break;
-    case 2:  *min_ms = WAIT_L2_MIN_MS; *max_ms = WAIT_L2_MAX_MS; break;
-    default: *min_ms = WAIT_L3_MIN_MS; *max_ms = WAIT_L3_MAX_MS; break;
+    case 1:  *on_ms = BLINK_L1_ON_MS; *off_ms = BLINK_L1_OFF_MS; break;
+    case 2:  *on_ms = BLINK_L2_ON_MS; *off_ms = BLINK_L2_OFF_MS; break;
+    default: *on_ms = BLINK_L3_ON_MS; *off_ms = BLINK_L3_OFF_MS; break;
     }
 }
 
@@ -285,7 +286,7 @@ static void end_round(void)
         g.match_over = true;
         report(PSTR("MATCH P%u %u-%u"), winner + 1, g.score[PLAYER_1], g.score[PLAYER_2]);
     }
-    enter_state(g.match_over ? STATE_IDLE : STATE_COUNTDOWN);
+    enter_state(g.match_over ? STATE_IDLE : STATE_WAIT_RANDOM);
 }
 
 /* ================================================================== */
@@ -379,12 +380,13 @@ static void update_countdown(const ButtonEvents *events)
 /* ================================================================== */
 /* State: WAIT_RANDOM                                                  */
 /* ================================================================== */
+/* The result was already shown for RESULT_SHOW_MS, so the pause between
+ * rounds is ROUND_PAUSE_MIN_MS..ROUND_PAUSE_MAX_MS in total. */
 static void enter_wait_random(void)
 {
-    uint16_t min_ms, max_ms;
-    wait_range_ms(g.level, &min_ms, &max_ms);
-
-    g.wait_ms = min_ms + (uint32_t)(random() % (max_ms - min_ms + 1));
+    uint32_t pause_ms = ROUND_PAUSE_MIN_MS +
+                        (uint32_t)random() % (ROUND_PAUSE_MAX_MS - ROUND_PAUSE_MIN_MS + 1);
+    g.wait_ms = pause_ms - RESULT_SHOW_MS;
     hal_leds_set_all(false);
     show(0, PSTR("Count blinks!"));
 }
@@ -403,13 +405,34 @@ static void update_wait_random(const ButtonEvents *events)
 /* ================================================================== */
 /* State: BLINKS                                                       */
 /* ================================================================== */
+/* One blink: GO LED on with a beep. It goes off in update_blinks/update_react. */
+static void blink_start(void)
+{
+    uint16_t on_ms, off_ms;
+    blink_times_ms(g.level, &on_ms, &off_ms);
+
+    g.blink_on      = true;
+    g.last_blink_ms = millis();
+    hal_leds_set(LED_GO, true);
+    hal_buzzer_beep(TONE_GO_HZ, on_ms);
+}
+
+/* The last blink starts the REACT state: from then on, presses count. */
+static void next_blink(void)
+{
+    g.blinks_done++;
+    if (g.blinks_done >= g.blinks_target) {
+        enter_state(STATE_REACT);
+    } else {
+        blink_start();
+    }
+}
+
 static void enter_blinks(void)
 {
     g.blinks_target = BLINKS_MIN + (uint8_t)(random() % (BLINKS_MAX - BLINKS_MIN + 1));
     g.blinks_done   = 0;
-    g.blink_on      = true;
-    g.last_blink_ms = millis();
-    hal_leds_set(LED_GO, true);              /* blinks are silent; GO beeps */
+    next_blink();
 }
 
 static void update_blinks(const ButtonEvents *events)
@@ -419,22 +442,18 @@ static void update_blinks(const ButtonEvents *events)
         return;
     }
 
+    uint16_t on_ms, off_ms;
+    blink_times_ms(g.level, &on_ms, &off_ms);
+
     uint32_t now     = millis();
     uint32_t elapsed = now - g.last_blink_ms;
 
-    if (g.blink_on && elapsed >= BLINK_ON_MS) {
+    if (g.blink_on && elapsed >= on_ms) {
         g.blink_on      = false;
         g.last_blink_ms = now;
-        g.blinks_done++;
         hal_leds_set(LED_GO, false);
-    } else if (!g.blink_on && elapsed >= BLINK_OFF_MS) {
-        if (g.blinks_done >= g.blinks_target) {
-            enter_state(STATE_REACT);
-        } else {
-            g.blink_on      = true;
-            g.last_blink_ms = now;
-            hal_leds_set(LED_GO, true);
-        }
+    } else if (!g.blink_on && elapsed >= off_ms) {
+        next_blink();
     }
 }
 
@@ -448,9 +467,8 @@ static void enter_react(void)
     }
     g.answer_over = 0;
 
-    hal_leds_set(LED_GO, true);
+    blink_start();                   /* the last blink */
     g.go_us = micros();              /* reaction time is measured from here */
-    hal_buzzer_beep(TONE_GO_HZ, TONE_SHORT_MS);
     /* The display is not touched in this state (see refresh_display). */
 }
 
@@ -468,6 +486,16 @@ static bool answer_pending(void)
 static void update_react(const ButtonEvents *events)
 {
     uint8_t presses = events->flags & EVENT_PRESS_ANY;
+
+    /* End of the last blink. */
+    if (g.blink_on) {
+        uint16_t on_ms, off_ms;
+        blink_times_ms(g.level, &on_ms, &off_ms);
+        if (millis() - g.last_blink_ms >= on_ms) {
+            g.blink_on = false;
+            hal_leds_set(LED_GO, false);
+        }
+    }
 
     /* 1. Count presses. One stamped before go_us came just before GO: early. */
     uint8_t early = 0;
@@ -650,6 +678,9 @@ static void enter_state(GameState next)
     g.state          = next;
     g.state_start_ms = millis();
 
+    /* Reported first: an enter function may move on at once (one blink -> REACT). */
+    report(PSTR("STATE %S"), state_name_P(next));
+
     switch (next) {
     case STATE_IDLE:        enter_idle();        break;
     case STATE_COUNTDOWN:   enter_countdown();   break;
@@ -660,8 +691,6 @@ static void enter_state(GameState next)
     case STATE_FALSE_START: enter_false_start(); break;
     case STATE_ERROR:       enter_error();       break;
     }
-
-    report(PSTR("STATE %S"), state_name_P(next));
 }
 
 static void update_state(const ButtonEvents *events)

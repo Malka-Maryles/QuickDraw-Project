@@ -53,26 +53,29 @@
 #define COUNTDOWN_STEP_MS      1000UL
 #define COUNTDOWN_FLASH_MS     200UL    /* LEDs on at the start of each step */
 #define REACT_TIMEOUT_MS       5000UL   /* nobody answered after GO */
-#define RESULT_SHOW_MS         2500UL
-#define FALSE_START_SHOW_MS    2000UL
+#define RESULT_SHOW_MS         2000UL   /* part of the pause between rounds */
+#define FALSE_START_SHOW_MS    2000UL   /* part of the pause between rounds */
+#define ROUND_PAUSE_MIN_MS     3000UL   /* random pause between rounds, counted */
+#define ROUND_PAUSE_MAX_MS     7000UL   /* from the end of the previous round   */
 #define STUCK_LIMIT_MS         5000UL   /* held longer than this = stuck button */
 #define ERROR_BLINK_MS         250UL
 
-/* Blink challenge: the GO LED blinks BLINKS_MIN..BLINKS_MAX times, then stays
- * on with a beep. Each player then presses exactly that many times. */
+/* Blink challenge: the GO LED blinks BLINKS_MIN..BLINKS_MAX times, with a
+ * beep on each blink. From the last blink on, each player presses exactly
+ * that many times. The level sets the blink speed. */
 #define BLINKS_MIN             1
 #define BLINKS_MAX             3
-#define BLINK_ON_MS            300UL
-#define BLINK_OFF_MS           400UL
+#define BLINK_L1_ON_MS         400      /* level 1 - slow   */
+#define BLINK_L1_OFF_MS        500
+#define BLINK_L2_ON_MS         300      /* level 2 - medium */
+#define BLINK_L2_OFF_MS        400
+#define BLINK_L3_ON_MS         200      /* level 3 - fast   */
+#define BLINK_L3_OFF_MS        300
 #define ANSWER_LOCK_US         700000UL  /* 0.7 s with no press = answer is final */
 
-/* Random wait before GO, per difficulty level */
-#define WAIT_L1_MIN_MS         4000     /* level 1 - easy   */
-#define WAIT_L1_MAX_MS         6000
-#define WAIT_L2_MIN_MS         3000     /* level 2 - medium */
-#define WAIT_L2_MAX_MS         5000
-#define WAIT_L3_MIN_MS         2000     /* level 3 - hard   */
-#define WAIT_L3_MAX_MS         6000
+#if RESULT_SHOW_MS > ROUND_PAUSE_MIN_MS || FALSE_START_SHOW_MS > ROUND_PAUSE_MIN_MS
+#error "the result is shown during the pause, so it must fit in the shortest pause"
+#endif
 
 /* ------------------------------------------------------------------ */
 /* Periodic tasks (milliseconds)                                      */
