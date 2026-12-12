@@ -41,8 +41,8 @@
 /* ------------------------------------------------------------------ */
 /* Buttons (times in microseconds)                                    */
 /* ------------------------------------------------------------------ */
-#define DEBOUNCE_US        30000UL    /* 30 ms quiet line before an edge counts */
-#define RESYNC_QUIET_US    50000UL    /* poll fixes the state after 50 ms of no edges */
+#define DEBOUNCE_US        30000UL    /* release counts after 30 ms of a quiet, released line */
+#define RESYNC_QUIET_US    50000UL    /* a press the ISR missed is counted after 50 ms quiet */
 #define EDGE_AGE_LIMIT_US  1000000UL  /* keeps edge ages small (micros() wraps every ~71 min) */
 #define START_WINDOW_US    500000UL   /* both start presses within 0.5 s */
 
