@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מדריך חיבור Quick Draw</title>
+<meta name="claude:search" content="חוברת הדרכה מאוירת בעברית לחיבור משחק תגובה לשני שחקנים על ארדואינו אונו: מטריצה, נורות, כפתורים, באזר וצג LCD. כל שלב מצויר על לוח מדומה, עם הסבר למונחים, העלאת קוד, פתרון בעיות, מילון מונחים ושאלון הבנה עם תשובות. דומה לחוברת הוראות של ערכת בנייה.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a calm kit manual for a beginner
+   IDEA the printed instruction booklet that comes in a building kit: numbered steps, new parts bright, old parts faded
+   PICTURE one drawn Arduino + breadboard scene that grows step by step, plus close-ups of every part
+   COLOUR Arduino teal leads, breadboard cream for plates, one warm yellow to mark what is new
+   TYPE Rubik for titles, Assistant for text
+   LAYOUT one reading column, wide plates break out; plates scroll sideways on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1d1f);--ink:light-dark(#152326,#e8f1f1);--soft:light-dark(#4b5d60,#a9bcbe);--teal:light-dark(#00737c,#3cc3cc);--tealbg:light-dark(#e3f3f4,#163236);--yel:light-dark(#fff4c7,#3a3313);--yelb:light-dark(#e0b000,#c9a227);--red:light-dark(#fde8e8,#3b1d1d);--redb:light-dark(#c83737,#e07070);--line:light-dark(#d9e2e3,#2a3d40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Arial,sans-serif;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px);margin:0 0 12px}
+h2{font-size:30px;margin:0 0 6px;color:var(--teal)}
+h3{font-size:20px;margin:26px 0 6px}
+p{margin:0 0 12px}
+.wrap{max-width:820px;margin:0 auto;padding:0 max(4vw,16px)}
+.cover{background:#00737c;color:#fff;padding:clamp(36px,6vw,72px) 0 40px}
+.cover p{font-size:19px;max-width:40em}
+.fit{display:inline-block;margin-top:14px;font-size:14px;background:rgba(255,255,255,.15);padding:4px 12px;border-radius:20px}
+.cover .fig{background:#f4f1e8;margin-top:28px}
+section{padding:40px 0 18px;border-top:1px solid var(--line)}
+.why{color:var(--soft);font-size:18px;margin-bottom:16px}
+.box{border-radius:10px;padding:14px 18px;margin:18px 0}
+.short{background:var(--tealbg);border-inline-start:5px solid var(--teal)}
+.short b:first-child{display:block;font-family:Rubik,Arial,sans-serif;margin-bottom:2px}
+.warn{background:var(--red);border-inline-start:5px solid var(--redb)}
+.tip{background:var(--yel);border-inline-start:5px solid var(--yelb)}
+.fig{background:#f4f1e8;border-radius:12px;padding:10px;margin:18px 0 6px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;direction:ltr}
+.fig.wide svg{min-width:640px}
+.fig.small{max-width:520px}
+figcaption{font-size:14px;color:var(--soft);margin:4px 0 18px}
+table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:16px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{font-family:Rubik,Arial,sans-serif;font-weight:500;font-size:15px;color:var(--soft)}
+.tbl{overflow-x:auto}
+code,.en{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace;font-size:.92em;background:var(--tealbg);padding:1px 5px;border-radius:4px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+ol.steps{padding-inline-start:22px}
+ol.steps li{margin-bottom:8px}
+.toc{columns:2 220px;padding-inline-start:20px}
+.toc a{color:var(--ink)}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0}
+.part{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.part svg{display:block;width:100%;height:120px;background:#f4f1e8;direction:ltr}
+.part div{padding:10px 14px 14px}
+.part h4{margin:0 0 4px;font:600 18px Rubik,Arial,sans-serif}
+.part p{font-size:15.5px;margin:0}
+.check li{list-style:none;margin-bottom:6px}
+.check li::before{content:"☐ ";color:var(--teal)}
+.quiz,.answers{break-before:page;page-break-before:always}
+.q{margin-bottom:20px}
+.q ol{list-style:hebrew;margin:4px 0}
+.a{margin-bottom:16px}
+.a b{color:var(--teal)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px}
+dt{font-weight:700}
+dd{margin:0}
+@media(max-width:600px){dl{grid-template-columns:1fr}dd{margin-bottom:8px}table{font-size:14px}th,td{padding:6px 4px}}
+@media print{body{font-size:12pt}section{break-inside:auto}.fig{break-inside:avoid}.cover{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+
+<header class="cover">
+<div class="wrap">
+<h1>מדריך חיבור: <span style="white-space:nowrap" dir="ltr">Quick Draw</span> על ארדואינו</h1>
+<p>חוברת הדרכה לחיבור משחק התגובה בערכה שלך, צעד אחר צעד. כל שלב מצויר: מה שנוסף בשלב מופיע בצבע מלא, ומה שכבר חיברת מופיע דהוי.</p>
+<span class="fit">מותאם ל: בלי ידע קודם · לחבר ולהפעיל · רגיל</span>
+<div class="fig wide"><svg id="s6" viewBox="0 0 860 490" role="img" aria-label="ציור של כל המערכת המחוברת: ארדואינו, מטריצה עם נורות, כפתורים, באזר, צג ופוטנציומטר"></svg></div>
+</div>
+</header>
+
+<main class="wrap">
+
+<section>
+<h2>מה תדעי בסוף</h2>
+<ul>
+<li>לזהות כל רכיב בערכה ולדעת לאיזה צד הוא מתחבר.</li>
+<li>להבין איך המטריצה מחברת רכיבים בלי הלחמה.</li>
+<li>לחבר את כל המערכת לפי הסדר ולבדוק אותה לפני שמדליקים.</li>
+<li>להעלות את הקוד לארדואינו ולהתחיל לשחק.</li>
+<li>למצוא ולתקן את הבעיות הנפוצות בעצמך.</li>
+</ul>
+<h3>תוכן עניינים</h3>
+<ol class="toc">
+<li><a href="#basics">ארדואינו, פינים וחשמל</a></li>
+<li><a href="#board">המטריצה</a></li>
+<li><a href="#parts">הכרת החלקים</a></li>
+<li><a href="#st1">שלב 1: חשמל למטריצה</a></li>
+<li><a href="#st2">שלב 2: הנורות</a></li>
+<li><a href="#st3">שלב 3: הכפתורים</a></li>
+<li><a href="#st4">שלב 4: הבאזר</a></li>
+<li><a href="#st6">שלב 5: הצג</a></li>
+<li><a href="#upload">העלאת הקוד</a></li>
+<li><a href="#play">בדיקה ומשחק</a></li>
+<li><a href="#trouble">אם משהו לא עובד</a></li>
+<li><a href="#words">מילון מונחים</a></li>
+<li><a href="#sum">סיכום: כל החיבורים</a></li>
+<li><a href="#quiz">שאלון הבנה</a></li>
+</ol>
+</section>
+
+<section id="basics">
+<h2>1. ארדואינו, פינים וחשמל</h2>
+<p class="why">לפני שמחברים, צריך לדעת לאן מחברים. כל החיבורים בחוברת הם "מפין X לרכיב Y", אז זה הבסיס.</p>
+<p><b>ארדואינו אונו</b> הוא מחשב קטן על לוח. הוא מריץ את הקוד של המשחק, קורא את הכפתורים ומדליק את הנורות. הוא מקבל חשמל מהמחשב דרך כבל ה-USB.</p>
+<p><b>פין</b> הוא חור קטן בפס השחור שבשולי הלוח, ואליו תוקעים חוט. ליד כל פין מודפס שם. בשולי הלוח העליונים יש פינים ממוספרים <span class="en">0–13</span>, והקוד יכול להדליק או לקרוא אותם. בשוליים התחתונים יש פיני חשמל ופינים שמתחילים ב-<span class="en">A</span>.</p>
+<p>שני פינים מיוחדים חוזרים בכל שלב:</p>
+<ul>
+<li><b><span class="en">5V</span></b>: מכאן יוצא החשמל, כמו הקוטב הפלוס בסוללה.</li>
+<li><b><span class="en">GND</span></b> ("אדמה"): לכאן החשמל חוזר, כמו הקוטב המינוס. יש כמה פיני GND בלוח, וכולם אותו דבר.</li>
+</ul>
+<p>חשמל זורם רק במעגל סגור: יוצא מפין, עובר דרך רכיב וחוזר ל-GND. לכן לכל רכיב יש חוט אחד "אליו" וחוט אחד "ל-GND".</p>
+<div class="box warn"><b>כלל ברזל:</b> מחברים ומזיזים חוטים רק כשכבל ה-USB מנותק. חיבור לא נכון כשהחשמל דולק עלול לשרוף רכיב.</div>
+<div class="box short"><b>בקיצור</b>פין הוא חור בשולי הארדואינו. <span class="en">5V</span> הוא הפלוס, <span class="en">GND</span> הוא המינוס, וכל רכיב צריך מעגל סגור ביניהם.</div>
+</section>
+
+<section id="board">
+<h2>2. המטריצה</h2>
+<p class="why">המטריצה (<span class="en">Breadboard</span>) היא המקום שבו מחברים את כל הרכיבים בלי הלחמה. מי שמבינה איך החורים בה מחוברים, לא תטעה בשום שלב.</p>
+<p>מתחת לחורים יש פסי מתכת שמחברים חורים מסוימים זה לזה. כל דבר שנכנס לשני חורים מחוברים, מחובר חשמלית.</p>
+<div class="fig small"><svg viewBox="0 0 420 260" role="img" aria-label="מבנה המטריצה: פסי החשמל לאורך, עמודות של חמישה חורים, ותעלה באמצע">
+<rect x="10" y="10" width="400" height="240" rx="8" fill="#ece7da" stroke="#cfc7b2"/>
+<rect x="40" y="22" width="360" height="12" rx="6" fill="#e63946" opacity=".25"/>
+<rect x="40" y="38" width="360" height="12" rx="6" fill="#1d4ed8" opacity=".22"/>
+<rect x="98" y="66" width="14" height="70" rx="7" fill="#00878f" opacity=".35"/>
+<rect x="210" y="146" width="14" height="70" rx="7" fill="#e0a800" opacity=".45"/>
+<rect x="10" y="136" width="400" height="10" fill="#d8d1bf"/>
+<g fill="#4a4638" id="bbh"></g>
+<text x="24" y="33" font-size="13" fill="#c83737" font-weight="700">+</text>
+<text x="25" y="49" font-size="13" fill="#1d4ed8" font-weight="700">−</text>
+</svg></div>
+<figcaption>צבע אחד = חורים שמחוברים ביניהם. אדום וכחול: פסי החשמל. ירקרק וצהוב: שתי עמודות של חמישה חורים. הפס האפור: התעלה שבאמצע.</figcaption>
+<h3>שלושה חוקים</h3>
+<ol class="steps">
+<li><b>פסי החשמל</b> הם שתי השורות הארוכות בשוליים, עם קו אדום (<span class="en">+</span>) וקו כחול (<span class="en">−</span>). כל השורה מחוברת לאורכה. יש זוג כזה למעלה וזוג למטה, והם לא מחוברים זה לזה מעצמם.</li>
+<li><b>עמודות של חמישה</b>: באמצע, כל עמודה קצרה של 5 חורים (<span class="en">a–e</span> או <span class="en">f–j</span>) מחוברת לאורכה. עמודות שכנות לא מחוברות.</li>
+<li><b>התעלה</b> באמצע מפרידה: החצי העליון והתחתון של אותה עמודה לא מחוברים.</li>
+</ol>
+<div class="box tip">בחלק מהמטריצות פסי החשמל מפוצלים באמצע (רואים רווח בקו האדום). אם זה המצב אצלך, חברי חוט קצר שמגשר על הרווח, או השתמשי רק בצד אחד.</div>
+<div class="box short"><b>בקיצור</b>פסי השוליים מחוברים לאורך, עמודות האמצע מחוברות בחמישיות, והתעלה מפרידה בין למעלה ולמטה.</div>
+</section>
+
+<section id="parts">
+<h2>3. הכרת החלקים</h2>
+<p class="why">לכמה רכיבים יש כיוון, ואם הופכים אותם הם לא עובדים. כאן תלמדי לזהות מה צריך מהערכה ואיפה הפלוס של כל רכיב.</p>
+<div class="parts" id="parts-grid"></div>
+<p>חוץ מאלה צריך ארדואינו אונו, כבל USB, מטריצה וחוטי חיבור (<span class="en">jumper wires</span>): חוטים עם פין מתכת בקצה. צבע החוט לא משנה לחשמל. בחוברת אדום תמיד הולך ל-<span class="en">5V</span> ושחור תמיד ל-<span class="en">GND</span>. אם תשמרי על זה גם בערכה, יהיה הרבה יותר קל לבדוק את החיבורים.</p>
+<div class="box short"><b>בקיצור</b>לנורה ולבאזר יש פלוס ומינוס. לנגד ולכפתור הכיוון לא משנה, חוץ מהכלל של הרגליים האלכסוניות בכפתור.</div>
+</section>
+
+<section id="st1">
+<h2>שלב 1: חשמל למטריצה</h2>
+<p class="why">כמעט כל רכיב צריך חיבור ל-<span class="en">GND</span>, וחלקם ל-<span class="en">5V</span>. במקום לחבר כל אחד לארדואינו, מביאים את החשמל לפסי המטריצה, וכל רכיב מתחבר לפס הקרוב אליו.</p>
+<div class="fig wide"><svg id="s1" viewBox="0 0 860 490" role="img" aria-label="שלב 1: חוט אדום מ-5V וחוט שחור מ-GND לפסי המטריצה התחתונים, ושני חוטים שמחברים את הפסים העליונים לתחתונים"></svg></div>
+<figcaption>החוטים החדשים בצבע מלא. הנקודה בקצה החוט מסמנת לאיזה חור הוא נכנס.</figcaption>
+<ol class="steps">
+<li>חוט <b>אדום</b> מפין <span class="en">5V</span> (בשוליים התחתונים של הארדואינו) לפס ה-<span class="en">+</span> התחתון.</li>
+<li>חוט <b>שחור</b> מפין <span class="en">GND</span> שליד <span class="en">5V</span> לפס ה-<span class="en">−</span> התחתון.</li>
+<li>בקצה הימני של המטריצה: חוט אדום מפס ה-<span class="en">+</span> התחתון ל-<span class="en">+</span> העליון, וחוט שחור מה-<span class="en">−</span> התחתון ל-<span class="en">−</span> העליון. כך גם לפסים העליונים יש חשמל.</li>
+</ol>
+<div class="box short"><b>בקיצור</b>ארבעה חוטים: <span class="en">5V</span> ל-<span class="en">+</span>, <span class="en">GND</span> ל-<span class="en">−</span>, ושני גשרים בין הפסים העליונים לתחתונים.</div>
+</section>
+
+<section id="st2">
+<h2>שלב 2: הנורות</h2>
+<p class="why">שלוש נורות: ירוקה אומרת "עכשיו ללחוץ!", אדומה מראה ששחקן 1 ניצח, וכחולה ששחקן 2 ניצח.</p>
+<p><b>למה צריך נגד?</b> נורה בלי נגד מושכת יותר מדי זרם ונשרפת. הנגד מגביל את הזרם, כמו ברז שסוגרים קצת. לכל נורה יש נגד משלה של <span class="en">220Ω</span> (קוראים "220 אוהם").</p>
+<div class="fig wide"><svg id="s2" viewBox="0 0 860 490" role="img" aria-label="שלב 2: שלוש נורות עם נגדים, מחוברות לפינים 4, 5 ו-6 ול-GND"></svg></div>
+<figcaption>הנורות משמאל לימין: ירוקה (פין 4), אדומה (פין 5), כחולה (פין 6).</figcaption>
+<p>לכל נורה עושים אותו דבר:</p>
+<ol class="steps">
+<li>חוט מהפין של הנורה לחור בשורה העליונה של עמודה כלשהי.</li>
+<li>נגד: רגל אחת באותה עמודה, והרגל השנייה בעמודה שנמצאת 3 עמודות הלאה.</li>
+<li>הרגל <b>הארוכה</b> של הנורה (הפלוס) באותה עמודה שבה נגמר הנגד. הרגל הקצרה בעמודה הסמוכה.</li>
+<li>חוט שחור קצר מהעמודה של הרגל הקצרה לפס ה-<span class="en">−</span> העליון.</li>
+</ol>
+<div class="tbl"><table>
+<tr><th>נורה</th><th>פין בארדואינו</th><th>תפקיד במשחק</th></tr>
+<tr><td><span class="sw" style="background:#2b9348"></span>ירוקה</td><td><span class="en">4</span></td><td>נדלקת כשמותר ללחוץ</td></tr>
+<tr><td><span class="sw" style="background:#e63946"></span>אדומה</td><td><span class="en">5</span></td><td>שחקן 1 ניצח בסיבוב</td></tr>
+<tr><td><span class="sw" style="background:#1d6fe0"></span>כחולה</td><td><span class="en">6</span></td><td>שחקן 2 ניצח בסיבוב</td></tr>
+</table></div>
+<div class="box tip">אין לך נורה כחולה? כל צבע יעבוד. חשוב רק לזכור איזו נורה שייכת לאיזה שחקן.</div>
+<div class="box short"><b>בקיצור</b>פין ← נגד ← רגל ארוכה ← רגל קצרה ← <span class="en">GND</span>. נורה הפוכה פשוט לא נדלקת, וזה התיקון הראשון שכדאי לנסות.</div>
+</section>
+
+<section id="st3">
+<h2>שלב 3: הכפתורים</h2>
+<p class="why">הכפתורים הם הלב של המשחק: כל שחקן לוחץ על הכפתור שלו, והארדואינו מודד מי היה מהיר יותר.</p>
+<p>הכפתור יושב <b>על התעלה</b>, שתי רגליים מעליה ושתיים מתחתיה. לכפתור יש ארבע רגליים, אבל רק שתיים חשובות. בוחרים שתי רגליים <b>באלכסון</b>, כי שתי רגליים אלכסוניות תמיד מתחברות כשלוחצים, לא משנה איך הכפתור סובב.</p>
+<div class="fig wide"><svg id="s3" viewBox="0 0 860 490" role="img" aria-label="שלב 3: שני כפתורים על התעלה, מחוברים לפינים 2 ו-3 ול-GND התחתון"></svg></div>
+<figcaption>כפתור שמאלי: שחקן 1 (פין 2). כפתור ימני: שחקן 2 (פין 3).</figcaption>
+<ol class="steps">
+<li>שימי כפתור על התעלה, כך שהרגליים נכנסות לשורה <span class="en">e</span> (מעל) ולשורה <span class="en">f</span> (מתחת).</li>
+<li>חוט מפין <span class="en">2</span> לעמודה של הרגל <b>השמאלית העליונה</b>.</li>
+<li>חוט שחור מהעמודה של הרגל <b>הימנית התחתונה</b> לפס ה-<span class="en">−</span> התחתון.</li>
+<li>אותו דבר עם הכפתור השני, רק עם פין <span class="en">3</span>.</li>
+</ol>
+<p><b>למה אין נגד?</b> כשהכפתור לא לחוץ, הפין צריך "לדעת" שהוא במצב רגיל. הקוד מדליק נגד שנמצא בתוך הארדואינו (<span class="en">INPUT_PULLUP</span>), כך שלא צריך להוסיף אחד.</p>
+<div class="box short"><b>בקיצור</b>כפתור על התעלה, חוט לפין מרגל אחת, חוט ל-<span class="en">GND</span> מהרגל שבאלכסון.</div>
+</section>
+
+<section id="st4">
+<h2>שלב 4: הבאזר</h2>
+<p class="why">הבאזר (זמזם) משמיע את שלושת הצפצופים של הספירה לאחור ואת צליל הניצחון.</p>
+<p>יש שני סוגי באזרים. המשחק צריך <b>באזר פסיבי</b>, שמנגן כל צליל שהקוד מבקש. באזר פסיבי בדרך כלל בלי מדבקה, ומלמטה רואים לוח ירוק. אם יש לך רק באזר עם מדבקה (אקטיבי), הוא ישמיע צפצוף, אבל לא בטונים השונים.</p>
+<div class="fig wide"><svg id="s4" viewBox="0 0 860 490" role="img" aria-label="שלב 4: באזר מחובר לפין 8 ול-GND העליון"></svg></div>
+<ol class="steps">
+<li>שימי את הבאזר במטריצה, כך שכל רגל נכנסת לעמודה אחרת.</li>
+<li>חוט מפין <span class="en">8</span> לעמודה של הרגל המסומנת <span class="en">+</span> (בדרך כלל הארוכה).</li>
+<li>חוט שחור מהעמודה של הרגל השנייה לפס ה-<span class="en">−</span> העליון.</li>
+</ol>
+<div class="box short"><b>בקיצור</b>פין 8 לפלוס של הבאזר, הרגל השנייה ל-<span class="en">GND</span>.</div>
+</section>
+
+<section id="st6">
+<h2>שלב 5: הצג</h2>
+<p class="why">על הצג רואים את הוראות המשחק, את זמן התגובה ואת הניקוד.</p>
+<p>לצג שלנו יש מאחור לוח קטן (מתאם <span class="en">I2C</span>) עם 4 פינים בלבד. <span class="en">I2C</span> היא "שפה" שבה הארדואינו מדבר עם הצג בשני חוטים בלבד: <span class="en">SDA</span> מעביר את המידע, ו-<span class="en">SCL</span> נותן את הקצב. בארדואינו אונו השפה הזאת עוברת בפינים <span class="en">A4</span> ו-<span class="en">A5</span>.</p>
+<div class="fig wide"><svg id="s6b" viewBox="0 0 860 490" role="img" aria-label="שלב 5: צג עם ארבעה חוטים, SDA ל-A4, SCL ל-A5, VCC לפלוס, GND למינוס"></svg></div>
+<div class="tbl"><table>
+<tr><th>פין בצג</th><th>לאן</th><th>צבע בציור</th></tr>
+<tr><td><span class="en">GND</span></td><td>פס <span class="en">−</span> התחתון</td><td><span class="sw" style="background:#222"></span>שחור</td></tr>
+<tr><td><span class="en">VCC</span></td><td>פס <span class="en">+</span> התחתון</td><td><span class="sw" style="background:#d62828"></span>אדום</td></tr>
+<tr><td><span class="en">SDA</span></td><td>פין <span class="en">A4</span> בארדואינו</td><td><span class="sw" style="background:#06a77d"></span>ירוק</td></tr>
+<tr><td><span class="en">SCL</span></td><td>פין <span class="en">A5</span> בארדואינו</td><td><span class="sw" style="background:#ff70a6"></span>ורוד</td></tr>
+</table></div>
+<p>הפינים של הצג לא נכנסים למטריצה. מחברים אותם ישירות בחוטים עם פין בצד אחד ושקע בצד השני (<span class="en">male–female</span>), אם יש כאלה בערכה.</p>
+<div class="box short"><b>בקיצור</b>ארבעה חוטים: <span class="en">GND</span> ו-<span class="en">VCC</span> לפסים, <span class="en">SDA</span> ל-<span class="en">A4</span>, <span class="en">SCL</span> ל-<span class="en">A5</span>.</div>
+</section>
+
+<section id="st7">
+<h2>שלב 6: הפוטנציומטר</h2>
+<p class="why">הפוטנציומטר הוא הקלט האנלוגי של המערכת: בסיבוב שלו בוחרים את רמת הקושי, כלומר את מהירות ההבהובים.</p>
+<p><b>פוטנציומטר</b> הוא כפתור מסתובב עם שלוש רגליים. שתי הרגליים שבצדדים מקבלות פלוס ומינוס. הרגל האמצעית מוציאה מתח שמשתנה כשמסובבים, והארדואינו קורא אותו בפין <span class="en">A0</span> כמספר בין 0 ל-1023.</p>
+<div class="fig wide"><svg id="s7" viewBox="0 0 860 490" role="img" aria-label="שלב 6: פוטנציומטר בחצי התחתון של המטריצה; רגל שמאל לפס הפלוס התחתון, רגל ימין לפס המינוס התחתון, רגל אמצעית לפין A0"></svg></div>
+<ol class="steps">
+<li>תקעי את הפוטנציומטר בחצי התחתון של המטריצה, כל רגל <b>בעמודה אחרת</b>. <b>דחפי חזק עד הסוף</b>: הרגליים קצרות, ולפעמים הן רק נוגעות בחור ולא נכנסות.</li>
+<li>חוט אדום מהעמודה של הרגל <b>השמאלית</b> לפס ה-<span class="en">+</span> התחתון.</li>
+<li>חוט שחור מהעמודה של הרגל <b>הימנית</b> לפס ה-<span class="en">−</span> התחתון.</li>
+<li>חוט מהעמודה של הרגל <b>האמצעית</b> לפין <span class="en">A0</span> בארדואינו (הראשון בשורת ה-<span class="en">A</span>).</li>
+</ol>
+<div class="box warn"><b>שימי לב</b>החוט ל-<span class="en">A0</span> חייב לצאת מהעמודה של הרגל <b>האמצעית</b>. אם ימין ושמאל הפוכים, זה לא מזיק: הכפתור פשוט יעבוד בכיוון ההפוך.</div>
+<div class="box short"><b>בקיצור</b>צדדים לפלוס ולמינוס, אמצע ל-<span class="en">A0</span>.</div>
+</section>
+
+<section>
+<h2>לפני שמדליקים: בדיקה</h2>
+<p class="why">שתי דקות של בדיקה חוסכות חצי שעה של חיפוש תקלות.</p>
+<ul class="check">
+<li>אין חוט שמחבר ישירות <span class="en">5V</span> ל-<span class="en">GND</span>. זה קצר, והוא מסוכן ללוח.</li>
+<li>הרגל הארוכה של כל נורה פונה לצד של הנגד.</li>
+<li>לכל נורה יש נגד.</li>
+<li>הכפתורים יושבים על התעלה.</li>
+<li><span class="en">SDA</span> הולך ל-<span class="en">A4</span> ו-<span class="en">SCL</span> ל-<span class="en">A5</span>, לא הפוך.</li>
+<li>החוט ל-<span class="en">A0</span> יוצא מהרגל האמצעית של הפוטנציומטר.</li>
+<li>כל חוט יושב עמוק בחור שלו ולא מתנדנד.</li>
+</ul>
+</section>
+
+<section id="upload">
+<h2>העלאת הקוד</h2>
+<p class="why">בלי הקוד הארדואינו לא יודע מה לעשות. "להעלות" פירושו להעתיק את התוכנית מהמחשב לתוך הארדואינו.</p>
+<div class="fig small"><svg viewBox="0 0 520 150" role="img" aria-label="סרגל הכלים של Arduino IDE: כפתור Upload, בחירת הלוח, והכפתור של Serial Monitor">
+<rect x="0" y="0" width="520" height="150" rx="10" fill="#ffffff"/>
+<rect x="0" y="0" width="520" height="54" rx="10" fill="#e9eef0"/>
+<circle cx="34" cy="27" r="16" fill="#00878f"/><path d="M26 27l6 6 10-12" stroke="#fff" stroke-width="3" fill="none"/>
+<circle cx="76" cy="27" r="16" fill="#00878f" stroke="#f2b400" stroke-width="4"/><path d="M68 27h16M78 21l6 6-6 6" stroke="#fff" stroke-width="3" fill="none"/>
+<rect x="110" y="12" width="200" height="30" rx="6" fill="#fff" stroke="#b7c3c6"/>
+<text x="122" y="32" font-size="14" font-family="Arial" fill="#222">Arduino Uno  ▾</text>
+<circle cx="490" cy="27" r="14" fill="none" stroke="#00878f" stroke-width="3"/><line x1="500" y1="37" x2="508" y2="45" stroke="#00878f" stroke-width="3"/>
+<text x="76" y="80" font-size="13" text-anchor="middle" font-family="Assistant,Arial" fill="#a07800" font-weight="700">Upload</text>
+<text x="210" y="80" font-size="13" text-anchor="middle" font-family="Assistant,Arial" fill="#333">הלוח והפורט</text>
+<text x="480" y="80" font-size="13" text-anchor="middle" font-family="Assistant,Arial" fill="#333">Serial Monitor</text>
+<rect x="20" y="96" width="480" height="40" rx="6" fill="#f4f6f7"/>
+<text x="34" y="121" font-size="13" font-family="Consolas,monospace" fill="#0a7d38">QUICK DRAW READY</text>
+</svg></div>
+<figcaption>בפעם הראשונה צריך רק את שלושת הכפתורים המסומנים.</figcaption>
+<ol class="steps">
+<li>במחשב, פתחי את <b><span class="en">Arduino IDE</span></b>: התוכנה שכותבת ומעלה קוד לארדואינו. אפשר להוריד אותה בחינם מאתר <span class="en">arduino.cc</span>.</li>
+<li>התקיני את ספריית הצג. ספרייה היא קוד מוכן שמישהו כתב. היכנסי ל-<span class="en">Tools ← Manage Libraries</span>, חפשי <span class="en">LiquidCrystal I2C</span>, והתקיני את זו של <b><span class="en">Frank de Brabander</span></b>.</li>
+<li>פתחי את <span class="en">QuickDraw.ino</span>. כל קבצי הפרויקט צריכים להיות באותה תיקייה בשם <span class="en">QuickDraw</span>, והם ייפתחו כלשוניות.</li>
+<li>חברי את הארדואינו בכבל USB.</li>
+<li>בתיבה שליד הכפתורים בחרי <span class="en">Arduino Uno</span>. אם מופיעים כמה פורטים (פורט = הכניסה במחשב שהארדואינו מחובר אליה), בחרי את זה שכתוב לידו <span class="en">Arduino Uno</span>.</li>
+<li>לחצי על החץ (<span class="en">Upload</span>). כעבור כמה שניות יופיע למטה <span class="en">Done uploading</span>.</li>
+<li>לחצי על הזכוכית המגדלת (<span class="en">Serial Monitor</span>), חלון שמראה מה הארדואינו "מדפיס". למטה בחלון בחרי <b><span class="en">9600 baud</span></b> (מהירות התקשורת).</li>
+</ol>
+<div class="box short"><b>בקיצור</b>ספרייה אחת, לבחור לוח ופורט, Upload, ולפתוח <span class="en">Serial Monitor</span> ב-9600.</div>
+</section>
+
+<section id="play">
+<h2>בדיקה ומשחק</h2>
+<p class="why">כך יודעים שהכל מחובר נכון.</p>
+<div class="fig small"><svg viewBox="0 0 400 120" role="img" aria-label="הצג במצב התחלה: Press both L2 ובשורה השנייה P1 0 R1/5 0 P2">
+<rect x="10" y="10" width="380" height="100" rx="8" fill="#2f7d4f"/>
+<rect x="30" y="26" width="340" height="68" rx="4" fill="#2e5fd9"/>
+<text x="44" y="54" font-size="20" font-family="Consolas,monospace" fill="#eaf1ff" xml:space="preserve">Press both   L2</text>
+<text x="44" y="82" font-size="20" font-family="Consolas,monospace" fill="#eaf1ff" xml:space="preserve">P1 0  R1/5  0 P2</text>
+</svg></div>
+<figcaption>כך הצג אמור להיראות מיד אחרי ההעלאה.</figcaption>
+<ol class="steps">
+<li>ב-<span class="en">Serial Monitor</span> מופיע <span class="en">QUICK DRAW READY</span>, ובצג כתוב <span class="en">Press both</span>.</li>
+<li>שני השחקנים לוחצים יחד על הכפתורים, בהפרש של עד חצי שנייה. עושים את זה <b>רק פעם אחת</b>, בתחילת המשחק.</li>
+<li>שלושה צפצופים (רק בתחילת המשחק), ואז בצג <span class="en">Count blinks!</span>: מחכים ולא לוחצים.</li>
+<li>הנורה הירוקה <b>מהבהבת 1, 2 או 3 פעמים</b>, עם צפצוף בכל הבהוב. סופרים.</li>
+<li>אחרי ההבהוב האחרון כל שחקן לוחץ <b>בדיוק</b> כמספר ההבהובים. מי שלוחץ לפני ההבהוב האחרון נפסל, והנקודה עוברת ליריב.</li>
+<li>אחרי 0.7 שנייה בלי לחיצה התשובה ננעלת. מי שתשובתו נכונה וסיים ראשון מנצח, ונדלקת הנורה שלו. טעות במספר הלחיצות היא הפסד בסיבוב. אם שניהם טעו, בצג כתוב <span class="en">Nobody! It was 3</span> (עם המספר הנכון).</li>
+<li>אחרי הפסקה של 3–7 שניות הסיבוב הבא מתחיל לבד, בלי צפצופי הכנה. משחק הוא 5 סיבובים (בצג <span class="en">R1/5</span> עד <span class="en">R5/5</span>), ומי שניצח ביותר סיבובים מנצח. בתיקו כתוב <span class="en">DRAW!</span>. למשחק חדש לוחצים שוב יחד.</li>
+</ol>
+</section>
+
+<section id="trouble">
+<h2>אם משהו לא עובד</h2>
+<p class="why">כמעט כל תקלה היא חוט אחד בחור הלא נכון. מתחילים מהבדיקה הפשוטה.</p>
+<div class="tbl"><table>
+<tr><th>מה רואים</th><th>מה לעשות</th></tr>
+<tr><td>הצג דולק, אבל ריק או מראה ריבועים</td><td>לסובב לאט, עם מברג קטן, את הבורג הכחול שמאחורי הצג. הוא קובע את הניגודיות (כמה האותיות בולטות).</td></tr>
+<tr><td>הצג ריק גם אחרי זה</td><td>לבדוק את <span class="en">SDA</span> ו-<span class="en">SCL</span>. אם הם נכונים, לצג יש כנראה כתובת אחרת: בקובץ <span class="en">config.h</span> לשנות <span class="en">0x27</span> ל-<span class="en">0x3F</span> בשורה של <span class="en">LCD_I2C_ADDR</span>, ולהעלות שוב.</td></tr>
+<tr><td>נורה לא נדלקת אף פעם</td><td>להפוך אותה. אם עדיין לא, לבדוק שהנגד והנורה באותה עמודה.</td></tr>
+<tr><td>לחיצה לא נקלטת</td><td>לבדוק שהכפתור על התעלה, ולהעביר את החוט לרגל האלכסונית.</td></tr>
+<tr><td>בצג <span class="en">ERROR</span> ו-<span class="en">button stuck</span></td><td>הקוד חושב שכפתור לחוץ כל הזמן. כנראה ששתי הרגליים המחוברות הן אותו צד של הכפתור. לסובב את הכפתור ברבע סיבוב.</td></tr>
+<tr><td>אין צליל</td><td>לבדוק את הכיוון של הבאזר ושהחוט בפין 8.</td></tr>
+<tr><td>שגיאה בהעלאה (<span class="en">upload error</span>)</td><td>לבדוק שנבחרו <span class="en">Arduino Uno</span> והפורט הנכון. לנסות כבל USB אחר.</td></tr>
+<tr><td>הארדואינו נכבה כשמחברים אותו</td><td>לנתק מיד. כנראה יש קצר בין <span class="en">5V</span> ל-<span class="en">GND</span>.</td></tr>
+</table></div>
+</section>
+
+<section id="words">
+<h2>מילון מונחים</h2>
+<dl>
+<dt>ארדואינו אונו</dt><dd>לוח עם מחשב קטן שמריץ את קוד המשחק.</dd>
+<dt>פין</dt><dd>חור חיבור בשולי הארדואינו, עם שם או מספר.</dd>
+<dt><span class="en">5V</span></dt><dd>הפין שממנו יוצא החשמל (הפלוס).</dd>
+<dt><span class="en">GND</span></dt><dd>הפין שאליו החשמל חוזר (המינוס).</dd>
+<dt>מעגל סגור</dt><dd>מסלול שבו החשמל יוצא, עובר ברכיב וחוזר. בלעדיו שום דבר לא עובד.</dd>
+<dt>מטריצה</dt><dd>לוח עם חורים מחוברים בפנים, לחיבור רכיבים בלי הלחמה.</dd>
+<dt>פס חשמל</dt><dd>שורה ארוכה בשולי המטריצה שכולה מחוברת. מסומנת <span class="en">+</span> או <span class="en">−</span>.</dd>
+<dt>תעלה</dt><dd>הרווח באמצע המטריצה שמפריד בין החצי העליון לתחתון.</dd>
+<dt>נגד</dt><dd>רכיב שמגביל את הזרם, כדי שהנורה לא תישרף.</dd>
+<dt>נורה (<span class="en">LED</span>)</dt><dd>נדלקת רק כשהרגל הארוכה בצד הפלוס.</dd>
+<dt>באזר פסיבי</dt><dd>רמקול קטן שמנגן כל טון שהקוד מבקש.</dd>
+<dt>פין אנלוגי</dt><dd>פין שמתחיל ב-<span class="en">A</span> ויודע למדוד "כמה".</dd>
+<dt><span class="en">I2C</span></dt><dd>שיטת תקשורת בשני חוטים (<span class="en">SDA</span>, <span class="en">SCL</span>) בין הארדואינו לצג.</dd>
+<dt>קצר</dt><dd>חיבור ישיר של פלוס למינוס בלי רכיב באמצע. מסוכן.</dd>
+<dt>ספרייה</dt><dd>קוד מוכן שמוסיפים לתוכנה, כאן כדי לדבר עם הצג.</dd>
+<dt>פורט</dt><dd>הכניסה במחשב שהארדואינו מחובר אליה.</dd>
+<dt><span class="en">Serial Monitor</span></dt><dd>חלון שמראה הודעות שהארדואינו שולח למחשב.</dd>
+</dl>
+</section>
+
+<section id="sum">
+<h2>סיכום: כל החיבורים בטבלה אחת</h2>
+<p>אחרי שהבנת את השלבים, זו הטבלה שכדאי להחזיק ליד הערכה בזמן העבודה.</p>
+<div class="tbl"><table>
+<tr><th>רכיב</th><th>מתחבר לפין</th><th>הצד השני</th></tr>
+<tr><td>חשמל</td><td><span class="en">5V</span> ← פס <span class="en">+</span></td><td><span class="en">GND</span> ← פס <span class="en">−</span>, וגשרים בין הפסים</td></tr>
+<tr><td>כפתור שחקן 1</td><td><span class="en">2</span></td><td>רגל אלכסונית ← <span class="en">GND</span></td></tr>
+<tr><td>כפתור שחקן 2</td><td><span class="en">3</span></td><td>רגל אלכסונית ← <span class="en">GND</span></td></tr>
+<tr><td>נורה ירוקה</td><td><span class="en">4</span> ← נגד ← רגל ארוכה</td><td>רגל קצרה ← <span class="en">GND</span></td></tr>
+<tr><td>נורה אדומה</td><td><span class="en">5</span> ← נגד ← רגל ארוכה</td><td>רגל קצרה ← <span class="en">GND</span></td></tr>
+<tr><td>נורה כחולה</td><td><span class="en">6</span> ← נגד ← רגל ארוכה</td><td>רגל קצרה ← <span class="en">GND</span></td></tr>
+<tr><td>באזר</td><td><span class="en">8</span> ← רגל <span class="en">+</span></td><td>רגל שנייה ← <span class="en">GND</span></td></tr>
+<tr><td>צג</td><td><span class="en">SDA</span> ← <span class="en">A4</span>, <span class="en">SCL</span> ← <span class="en">A5</span></td><td><span class="en">VCC</span> ← <span class="en">+</span>, <span class="en">GND</span> ← <span class="en">−</span></td></tr>
+<tr><td>פוטנציומטר</td><td>רגל אמצעית ← <span class="en">A0</span></td><td>רגליים בצדדים ← <span class="en">+</span> ו-<span class="en">−</span></td></tr>
+</table></div>
+<p>הרעיון שחוזר בכל שורה הוא המעגל הסגור: הארדואינו שולט בצד אחד של כל רכיב, והצד השני חוזר ל-<span class="en">GND</span>. המטריצה רק מקלה לחבר הכל. הנגדים שומרים על הנורות, והקוד דואג לשאר: נגד פנימי לכפתורים, הבהובים, ספירת לחיצות ושליחת טקסט לצג.</p>
+</section>
+
+<section id="quiz" class="quiz">
+<h2>שאלון הבנה</h2>
+<div class="q"><b>1.</b> חיברת נורה, והיא לא נדלקת אף פעם. מה הדבר הראשון שכדאי לנסות?
+<ol><li>להחליף את הנגד בנגד גדול יותר</li><li>להפוך את הנורה</li><li>להעביר את החוט לפין 13</li><li>להוריד את הנגד</li></ol></div>
+<div class="q"><b>2.</b> נכון או לא נכון: שני חורים באותה עמודה, אחד בשורה <span class="en">c</span> ואחד בשורה <span class="en">h</span>, מחוברים ביניהם.</div>
+<div class="q"><b>3.</b> למה מחברים בכפתור רגליים שנמצאות באלכסון?
+<ol><li>כי רק הן נכנסות לחורים</li><li>כי הן תמיד מתחברות בלחיצה, לא משנה איך הכפתור סובב</li><li>כי כך הכפתור לא נשרף</li><li>כי הרגליים האחרות הן הפלוס</li></ol></div>
+<div class="q"><b>4.</b> מה יקרה אם תחברי נורה בלי נגד?
+<ol><li>היא תאיר חלש יותר</li><li>שום דבר, הנגד רק לקישוט</li><li>היא תמשוך יותר מדי זרם ועלולה להישרף</li><li>היא תהבהב</li></ol></div>
+<div class="q"><b>5.</b> נכון או לא נכון: מותר להזיז חוטים כשהארדואינו מחובר ל-USB, כל עוד המשחק לא רץ.</div>
+<div class="q"><b>6.</b> הנורה הירוקה הבהבה פעמיים, עם צפצוף בכל הבהוב. כמה פעמים לוחצים, ומה היה קורה אילו היית לוחצת אחרי ההבהוב הראשון?</div>
+<div class="q"><b>7.</b> הצג דולק אבל מראה רק ריבועים. מה הסיבה הסבירה?
+<ol><li><span class="en">SDA</span> ו-<span class="en">SCL</span> הפוכים</li><li>הניגודיות לא מכוונת</li><li>הנורות לא מחוברות</li><li>הספרייה לא מותקנת</li></ol></div>
+<div class="q"><b>8.</b> חיברת את הפסים התחתונים לחשמל, אבל הנורות (שמחוברות לפס ה-<span class="en">−</span> העליון) לא נדלקות. מה שכחת?</div>
+<div class="q"><b>9.</b> נכון או לא נכון: לכפתורים צריך להוסיף נגד במטריצה, אחרת הקוד לא יקרא אותם.</div>
+</section>
+
+<section class="answers">
+<h2>תשובות מוסברות</h2>
+<div class="a"><b>1. ב.</b> לנורה יש כיוון, ונורה הפוכה לא נדלקת. א: נגד גדול יותר רק יחליש את האור. ג: הקוד מדליק דווקא את פינים 4, 5 ו-6. ד: בלי נגד הנורה עלולה להישרף. (שלב 2)</div>
+<div class="a"><b>2. לא נכון.</b> התעלה מפרידה: <span class="en">c</span> בחצי העליון ו-<span class="en">h</span> בתחתון. (פרק 2)</div>
+<div class="a"><b>3. ב.</b> לכל ארבע הרגליים יש חורים, אבל זוג אלכסוני תמיד נסגר בלחיצה. א: כל הרגליים נכנסות. ג: כפתור לא נשרף מזה. ד: לכפתור אין פלוס ומינוס. (שלב 3)</div>
+<div class="a"><b>4. ג.</b> הנגד מגביל את הזרם. א: בלי נגד האור חזק מדי, לא חלש. ב: הנגד הכרחי. ד: הבהוב נקבע בקוד, לא בנגד. (שלב 2)</div>
+<div class="a"><b>5. לא נכון.</b> מנתקים את ה-USB לפני כל שינוי. מה שקובע הוא החשמל, לא אם המשחק רץ. (פרק 1)</div>
+<div class="a"><b>6.</b> לוחצים בדיוק פעמיים. לחיצה אחרי ההבהוב הראשון היא לחיצה לפני ההבהוב האחרון, ולכן זו פסילה, והנקודה עוברת ליריב. (בדיקה ומשחק)</div>
+<div class="a"><b>7. ב.</b> ריבועים הם סימן שהצג עובד אבל הניגודיות לא מכוונת. מסובבים את הבורג הכחול. א ו-ד: אז הצג בדרך כלל ריק מטקסט, ולא נעזר בסיבוב. ג: לנורות אין קשר לצג. (אם משהו לא עובד)</div>
+<div class="a"><b>8.</b> את הגשרים בין הפסים העליונים לתחתונים. הפסים למעלה ולמטה לא מחוברים מעצמם. (שלב 1)</div>
+<div class="a"><b>9. לא נכון.</b> הקוד מדליק נגד פנימי בארדואינו (<span class="en">INPUT_PULLUP</span>). (שלב 3)</div>
+</section>
+
+</main>
+
+
+<script>
+{
+const X=c=>430+14*c;
+const R={pt:90,mt:104,a:132,b:146,c:160,d:174,e:188,f:218,g:232,h:246,i:260,j:274,mb:302,pb:316};
+const DX={SCL:70,SDA:84,AREF:98,GND:112,"13":126,"12":140,"11":154,"10":168,"9":182,"8":196,"7":220,"6":234,"5":248,"4":262,"3":276,"2":290,"1":304,"0":318};
+const BX={IOREF:110,RESET:124,"3.3V":138,"5V":152,GND:166,"GND ":180,VIN:194,A0:222,A1:236,A2:250,A3:264,A4:278,A5:292};
+const H=(c,r)=>[X(c),R[r]];
+
+function arduino(hl){
+  let s=`<rect x="4" y="110" width="44" height="40" rx="3" fill="#b8bec4"/><rect x="6" y="228" width="40" height="38" rx="3" fill="#222"/>
+  <rect x="20" y="90" width="320" height="200" rx="10" fill="#0f7c86"/>
+  <rect x="180" y="186" width="120" height="26" rx="2" fill="#1b1b1b"/>
+  <text x="120" y="190" font-size="15" font-weight="700" fill="#fff" font-family="Rubik,Arial" text-anchor="middle">ARDUINO</text>
+  <text x="120" y="208" font-size="12" fill="#cfeff1" font-family="Rubik,Arial" text-anchor="middle">UNO</text>
+  <rect x="62" y="96" width="264" height="12" fill="#1c1c1c"/><rect x="102" y="272" width="198" height="12" fill="#1c1c1c"/>`;
+  for(const k in DX){const x=DX[k],on=hl.includes(k)&&k!=="GND";
+    s+=`<rect x="${x-2.5}" y="99.5" width="5" height="5" fill="${on?'#ffd43b':'#777'}"/>`;
+    s+=`<text transform="rotate(-90 ${x+3} 116)" x="${x+3}" y="116" font-size="${on?11:8}" font-weight="${on?700:400}" fill="${on?'#ffd43b':'#e6f4f5'}" text-anchor="end" font-family="Arial">${k}</text>`;}
+  for(const k in BX){const x=BX[k],on=hl.includes(k.trim()+(k.endsWith(' ')?'2':''))||hl.includes(k);
+    s+=`<rect x="${x-2.5}" y="275.5" width="5" height="5" fill="${on?'#ffd43b':'#777'}"/>`;
+    s+=`<text transform="rotate(-90 ${x+3} 266)" x="${x+3}" y="266" font-size="${on?11:8}" font-weight="${on?700:400}" fill="${on?'#ffd43b':'#e6f4f5'}" text-anchor="start" font-family="Arial">${k.trim()}</text>`;}
+  return s;
+}
+function breadboard(){
+  let s=`<rect x="410" y="76" width="440" height="254" rx="6" fill="#fbf9f3" stroke="#d6d0c0"/>
+  <rect x="410" y="196" width="440" height="14" fill="#e6e0d0"/>
+  <line x1="428" y1="82" x2="842" y2="82" stroke="#d62828" stroke-width="1.5"/><line x1="428" y1="112" x2="842" y2="112" stroke="#1d4ed8" stroke-width="1.5"/>
+  <line x1="428" y1="294" x2="842" y2="294" stroke="#1d4ed8" stroke-width="1.5"/><line x1="428" y1="324" x2="842" y2="324" stroke="#d62828" stroke-width="1.5"/>
+  <text x="419" y="94" font-size="11" fill="#d62828" font-weight="700" text-anchor="middle">+</text><text x="419" y="108" font-size="12" fill="#1d4ed8" font-weight="700" text-anchor="middle">−</text>
+  <text x="419" y="306" font-size="12" fill="#1d4ed8" font-weight="700" text-anchor="middle">−</text><text x="419" y="320" font-size="11" fill="#d62828" font-weight="700" text-anchor="middle">+</text>`;
+  for(const r of "abcdefghij")s+=`<text x="419" y="${R[r]+3}" font-size="9" fill="#9a927c" text-anchor="middle" font-family="Arial">${r}</text>`;
+  s+='<g fill="#5b5646">';
+  for(let c=0;c<30;c++)for(const r in R)s+=`<rect x="${X(c)-2.5}" y="${R[r]-2.5}" width="5" height="5" rx="1"/>`;
+  return s+'</g>';
+}
+function wire(pts,col){
+  const p=pts.map(q=>q.join(',')).join(' '),a=pts[0],b=pts[pts.length-1];
+  return `<polyline points="${p}" fill="none" stroke="#fbf9f3" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="${p}" fill="none" stroke="${col}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="${a[0]}" cy="${a[1]}" r="3.4" fill="${col}" stroke="#222" stroke-width="1"/><circle cx="${b[0]}" cy="${b[1]}" r="3.4" fill="${col}" stroke="#222" stroke-width="1"/>`;
+}
+function resistor(c1,c2,r){const y=R[r],x1=X(c1),x2=X(c2);
+  return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#9aa0a6" stroke-width="2"/>
+  <rect x="${x1+8}" y="${y-6}" width="${x2-x1-16}" height="12" rx="5" fill="#d9b88f" stroke="#a88555"/>
+  <g stroke-width="3"><line x1="${x1+13}" y1="${y-6}" x2="${x1+13}" y2="${y+6}" stroke="#d62828"/><line x1="${x1+18}" y1="${y-6}" x2="${x1+18}" y2="${y+6}" stroke="#d62828"/><line x1="${x1+23}" y1="${y-6}" x2="${x1+23}" y2="${y+6}" stroke="#7a4a1f"/><line x1="${x2-12}" y1="${y-6}" x2="${x2-12}" y2="${y+6}" stroke="#c9a227"/></g>`;}
+function led(ca,ck,r,col){const y=R[r],xa=X(ca),xk=X(ck),m=(xa+xk)/2;
+  return `<polyline points="${xa},${y} ${xa},${y-12} ${m-3},${y-20}" fill="none" stroke="#9aa0a6" stroke-width="2"/><line x1="${xk}" y1="${y}" x2="${m+3}" y2="${y-20}" stroke="#9aa0a6" stroke-width="2"/>
+  <rect x="${m-11}" y="${y-26}" width="22" height="5" rx="1" fill="${col}"/>
+  <path d="M${m-9} ${y-24} v-12 a9 9 0 0 1 18 0 v12z" fill="${col}" stroke="rgba(0,0,0,.25)"/>
+  <ellipse cx="${m-3}" cy="${y-37}" rx="3" ry="4" fill="#fff" opacity=".6"/>`;}
+function button(c1,c2,col){const x1=X(c1),x2=X(c2),y1=R.e,y2=R.f,cx=(x1+x2)/2,cy=(y1+y2)/2;
+  return `<rect x="${x1-7}" y="${y1-8}" width="${x2-x1+14}" height="${y2-y1+16}" rx="3" fill="#2b2b2b"/>
+  <circle cx="${cx}" cy="${cy}" r="10" fill="${col}" stroke="#111"/>
+  ${[[x1,y1],[x2,y1],[x1,y2],[x2,y2]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.4" fill="#c0c4c8"/>`).join('')}`;}
+function buzzer(c1,c2,r){const y=R[r],m=(X(c1)+X(c2))/2;
+  return `<line x1="${X(c1)}" y1="${y}" x2="${m-5}" y2="${y-14}" stroke="#9aa0a6" stroke-width="2"/><line x1="${X(c2)}" y1="${y}" x2="${m+5}" y2="${y-14}" stroke="#9aa0a6" stroke-width="2"/>
+  <circle cx="${m}" cy="${y-30}" r="18" fill="#1e1e1e"/><circle cx="${m}" cy="${y-30}" r="4" fill="#555"/>
+  <text x="${m-10}" y="${y-36}" font-size="11" fill="#fff" font-weight="700" text-anchor="middle">+</text>`;}
+function pot(c1,c2,c3,r){const y=R[r],m=X(c2);
+  return [c1,c2,c3].map(c=>`<line x1="${X(c)}" y1="${y}" x2="${X(c)}" y2="${y-10}" stroke="#9aa0a6" stroke-width="2"/>`).join('')+
+  `<rect x="${X(c1)-8}" y="${y-30}" width="${X(c3)-X(c1)+16}" height="22" rx="4" fill="#2d6cdf"/>
+  <circle cx="${m}" cy="${y-30}" r="13" fill="#e9ecef" stroke="#8a9096"/><line x1="${m}" y1="${y-30}" x2="${m+7}" y2="${y-40}" stroke="#495057" stroke-width="3" stroke-linecap="round"/>`;}
+function lcd(){
+  let s=`<rect x="590" y="388" width="250" height="92" rx="6" fill="#2f7d4f"/>
+  <rect x="612" y="406" width="206" height="56" rx="3" fill="#2e5fd9"/>
+  <text x="620" y="429" font-size="15" font-family="Consolas,monospace" fill="#eaf1ff" xml:space="preserve">Press both   L2</text>
+  <text x="620" y="451" font-size="15" font-family="Consolas,monospace" fill="#eaf1ff" xml:space="preserve">P1 0  R1/5  0 P2</text>`;
+  [["SDA",612],["SCL",640],["VCC",668],["GND",696]].forEach(([n,x])=>{s+=`<rect x="${x-3}" y="378" width="6" height="12" fill="#c9a227"/><text x="${x}" y="400" font-size="9" fill="#fff" text-anchor="middle" font-family="Arial">${n}</text>`;});
+  return s;
+}
+const K="#222",RD="#d62828";
+const steps=[
+ {pins:["5V","GND"],draw:()=>[
+   wire([[166,278],[166,302],[430,302]],K),
+   wire([[152,278],[152,316],[430,316]],RD),
+   wire([[X(28),R.mb],[X(28),R.mt]],K),
+   wire([[X(29),R.pb],[X(29),R.pt]],RD)].join('')},
+ {pins:["4","5","6"],draw:()=>[
+   [8,"#2b9348","4",46],[13,"#e63946","5",36],[18,"#1d6fe0","6",26]].map(([b,col,pin,lane])=>
+   wire([[DX[pin],102],[DX[pin],lane],[X(b),lane],[X(b),R.a]],col==="#e63946"?"#f77f00":col)+
+   resistor(b,b+3,"b")+led(b+3,b+4,"e",col)+wire([[X(b+4),R.a],[X(b+4),R.mt]],K)).join('')},
+ {pins:["2","3"],draw:()=>[[0,2,"2",66,"#8338ec","#e63946"],[4,6,"3",56,"#0096c7","#1d6fe0"]].map(([c1,c2,pin,lane,wc,cap])=>
+   button(c1,c2,cap)+wire([[DX[pin],102],[DX[pin],lane],[X(c1),lane],[X(c1),R.a]],wc)+wire([[X(c2),R.j],[X(c2),R.mb]],K)).join('')},
+ {pins:["8"],draw:()=>buzzer(24,26,"e")+wire([[196,102],[196,16],[X(24),16],[X(24),R.a]],"#e9a800")+wire([[X(26),R.a],[X(26),R.mt]],K)},
+ {pins:["A4","A5"],draw:()=>lcd()+wire([[278,278],[278,366],[612,366],[612,380]],"#06a77d")+wire([[292,278],[292,356],[640,356],[640,380]],"#ff70a6")+wire([[668,380],[668,R.pb]],RD)+wire([[696,380],[696,R.mb]],K)},
+ {pins:["A0"],draw:()=>pot(9,10,11,"h")+wire([[X(9),R.j],[X(9),R.pb]],RD)+wire([[X(11),R.j],[X(11),R.mb]],K)+wire([[222,278],[222,342],[X(10),342],[X(10),R.j]],"#80b918")}
+];
+function scene(n,showAll){
+  let s=breadboard()+arduino(showAll?[]:steps[n-1].pins);
+  steps.forEach((st,i)=>{if(i<n){const cur=!showAll&&i===n-1;s+=`<g opacity="${cur||showAll?1:.28}">${st.draw()}</g>`;}});
+  return s;
+}
+const ids={s1:1,s2:2,s3:3,s4:4,s6b:5,s7:6};
+for(const id in ids){const el=document.getElementById(id);if(el)el.innerHTML=scene(ids[id],false);}
+const all=document.getElementById("s6");if(all)all.innerHTML=scene(6,true);
+
+/* breadboard anatomy holes */
+const bb=document.getElementById("bbh");
+if(bb){let h="";for(let c=0;c<26;c++){const x=48+14*c;for(const y of [28,44])h+=`<rect x="${x-2.5}" y="${y-2.5}" width="5" height="5" rx="1"/>`;for(let r=0;r<5;r++){h+=`<rect x="${x-2.5}" y="${72+14*r-2.5}" width="5" height="5" rx="1"/>`;h+=`<rect x="${x-2.5}" y="${152+14*r-2.5}" width="5" height="5" rx="1"/>`;}}bb.innerHTML=h;}
+
+/* parts gallery */
+const parts=[
+ ["נורה (LED)","יש לה רגל ארוכה (פלוס) ורגל קצרה (מינוס). בשולי הנורה, ליד הרגל הקצרה, יש גם צד שטוח. צריך 3: ירוקה, אדומה וכחולה.",
+  `<line x1="112" y1="70" x2="112" y2="112" stroke="#9aa0a6" stroke-width="3"/><line x1="128" y1="70" x2="128" y2="98" stroke="#9aa0a6" stroke-width="3"/>
+  <path d="M104 72 v-30 a16 16 0 0 1 32 0 v30z" fill="#2b9348"/><rect x="100" y="68" width="40" height="7" rx="2" fill="#2b9348"/>
+  <text x="96" y="110" font-size="13" text-anchor="end" fill="#333">ארוכה +</text><text x="144" y="98" font-size="13" fill="#333">קצרה −</text>`],
+ ["נגד 220Ω","צינור קטן עם פסים: אדום, אדום, חום (ולפעמים זהב בסוף). לנגד אין כיוון. צריך 3, אחד לכל נורה.",
+  `<line x1="40" y1="60" x2="200" y2="60" stroke="#9aa0a6" stroke-width="3"/><rect x="80" y="48" width="80" height="24" rx="10" fill="#d9b88f" stroke="#a88555"/>
+  <rect x="94" y="48" width="6" height="24" fill="#d62828"/><rect x="106" y="48" width="6" height="24" fill="#d62828"/><rect x="118" y="48" width="6" height="24" fill="#7a4a1f"/><rect x="144" y="48" width="6" height="24" fill="#c9a227"/>
+  <text x="120" y="100" font-size="13" text-anchor="middle" fill="#333">אדום · אדום · חום</text>`],
+ ["כפתור לחיצה","ריבוע קטן עם 4 רגליים. משתמשים בשתי רגליים שבאלכסון. צריך 2, אחד לכל שחקן.",
+  `<rect x="90" y="28" width="60" height="60" rx="4" fill="#2b2b2b"/><circle cx="120" cy="58" r="18" fill="#e63946"/>
+  <circle cx="84" cy="34" r="7" fill="#ffd43b" stroke="#a07800"/><circle cx="156" cy="34" r="6" fill="#c0c4c8"/><circle cx="84" cy="82" r="6" fill="#c0c4c8"/><circle cx="156" cy="82" r="7" fill="#ffd43b" stroke="#a07800"/>
+  <line x1="88" y1="38" x2="152" y2="78" stroke="#a07800" stroke-width="2" stroke-dasharray="4 3"/><text x="120" y="110" font-size="13" text-anchor="middle" fill="#333">רגליים באלכסון</text>`],
+ ["באזר פסיבי","עיגול שחור קטן שמצפצף. לרוב יש סימן + ליד הרגל הארוכה. הפסיבי בדרך כלל בלי מדבקה, ומלמטה רואים לוח ירוק.",
+  `<circle cx="120" cy="52" r="32" fill="#1e1e1e"/><circle cx="120" cy="52" r="6" fill="#555"/><text x="102" y="44" font-size="16" fill="#fff" font-weight="700">+</text>
+  <line x1="112" y1="84" x2="112" y2="112" stroke="#9aa0a6" stroke-width="3"/><line x1="128" y1="84" x2="128" y2="104" stroke="#9aa0a6" stroke-width="3"/>`],
+ ["צג LCD עם I2C","מסך של 2 שורות × 16 תווים. מאחור לוח קטן עם 4 פינים ובורג כחול לניגודיות.",
+  `<rect x="40" y="16" width="160" height="80" rx="5" fill="#1f5c3a"/><rect x="60" y="30" width="100" height="44" rx="3" fill="#1b1b1b"/>
+  <rect x="140" y="38" width="16" height="16" fill="#1d6fe0"/><circle cx="148" cy="46" r="4" fill="#fff"/>
+  ${["GND","VCC","SDA","SCL"].map((n,i)=>`<rect x="24" y="${26+i*16}" width="16" height="6" fill="#c9a227"/><text x="20" y="${32+i*16}" font-size="10" text-anchor="end" fill="#333" font-family="Arial">${n}</text>`).join('')}
+  <text x="120" y="112" font-size="12" text-anchor="middle" fill="#333">הצד האחורי</text>`]
+];
+const g=document.getElementById("parts-grid");
+if(g)g.innerHTML=parts.map(([t,d,svg])=>`<div class="part"><svg viewBox="0 0 240 120" role="img" aria-label="${t}"><g font-family="Assistant,Arial">${svg}</g></svg><div><h4>${t}</h4><p>${d}</p></div></div>`).join('');
+}
+</script>
+</body>
+</html>
