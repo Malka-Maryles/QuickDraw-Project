@@ -46,10 +46,14 @@ static void handle_edge(uint8_t player)
     }
     s_last_edge_us[player] = now;
 
-    /* Timing measurement for the report (ISR body only). */
-    uint16_t duration_us = (uint16_t)(micros() - now);
-    if (duration_us > s_isr_max_us) {
-        s_isr_max_us = duration_us;
+    /*
+     * Timing measurement for the report (ISR body only).
+     * With interrupts off, micros() can step back by one timer-0 tick period
+     * (~1 ms); such a negative result is not a real duration, so it is skipped.
+     */
+    int32_t duration_us = (int32_t)(micros() - now);
+    if (duration_us >= 0 && (uint32_t)duration_us > s_isr_max_us) {
+        s_isr_max_us = (uint16_t)duration_us;
     }
 }
 
