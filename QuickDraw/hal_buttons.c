@@ -1,10 +1,14 @@
 /*
  * hal_buttons.c - button interrupts, debouncing and shared-data protection.
  *
- * Debounce rule (inside the ISR):
- *   An edge counts only if the line was quiet for DEBOUNCE_US before it.
- *   So the FIRST edge of a press is accepted at once - its timestamp is the
- *   real press time - and the bounces that follow it are ignored.
+ * Debounce rule:
+ *   Press  - in the ISR: the first edge that finds the pin LOW while the button
+ *            counts as released is the press. Its timestamp is the real press
+ *            time; every edge after it is ignored until the release.
+ *   Release - in hal_buttons_poll(): only after the pin has read HIGH with no
+ *            edge for DEBOUNCE_US. Short contact breaks while the button is held
+ *            (common in cheap buttons) are therefore never seen as a release, so
+ *            they cannot turn one press into two.
  *
  * Shared data:
  *   Variables written by the ISR are volatile. volatile alone does not make
@@ -36,13 +40,10 @@ static void handle_edge(uint8_t player)
 {
     uint32_t now = micros();
 
-    if (now - s_last_edge_us[player] >= DEBOUNCE_US) {
-        bool pressed = !s_pressed[player];
-        s_pressed[player] = pressed;
-        if (pressed) {
-            s_press_us[player] = now;
-            s_event_flags |= (uint8_t)(1u << player);
-        }
+    if (!s_pressed[player] && read_pin_pressed(player)) {
+        s_pressed[player]  = true;
+        s_press_us[player] = now;
+        s_event_flags |= (uint8_t)(1u << player);
     }
     s_last_edge_us[player] = now;
 
@@ -88,15 +89,15 @@ void hal_buttons_poll(void)
         uint32_t now      = micros();
         uint32_t quiet_us = now - s_last_edge_us[p];
 
-        if (quiet_us >= RESYNC_QUIET_US) {
-            /* The line is stable: if the ISR missed an edge, fix the state. */
+        if (quiet_us >= DEBOUNCE_US) {
             bool level = read_pin_pressed(p);
-            if (level != s_pressed[p]) {
-                s_pressed[p] = level;
-                if (level) {
-                    s_press_us[p] = now;
-                    s_event_flags |= (uint8_t)(1u << p);
-                }
+            if (s_pressed[p] && !level) {
+                s_pressed[p] = false;                  /* stable release */
+            } else if (!s_pressed[p] && level && quiet_us >= RESYNC_QUIET_US) {
+                /* Held and stable, but the ISR missed the press edge: count it now. */
+                s_pressed[p]  = true;
+                s_press_us[p] = now;
+                s_event_flags |= (uint8_t)(1u << p);
             }
             /* Keep the age bounded so micros() wrap-around cannot fake a recent edge. */
             if (quiet_us > EDGE_AGE_LIMIT_US) {
