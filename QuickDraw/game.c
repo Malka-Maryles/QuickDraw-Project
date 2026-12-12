@@ -40,7 +40,8 @@ typedef enum {
 
 /* Special values of round_winner besides PLAYER_1 / PLAYER_2 */
 #define NO_WINNER   (-1)    /* nobody pressed in time */
-#define TIE         (-2)    /* both presses got the same timestamp */
+#define TIE         (-2)    /* both presses got the same timestamp,
+                               or a match that ended with equal scores */
 
 #define REPORT_LINE_MAX   64
 
@@ -50,6 +51,7 @@ typedef struct {
 
     /* Match */
     uint8_t   score[NUM_PLAYERS];
+    uint8_t   rounds_played;
     bool      match_over;
     uint8_t   level;
     uint8_t   pot_level;
@@ -143,19 +145,27 @@ static void show(uint8_t row, const char *format_P, ...)
     hal_display_set_line(row, text);
 }
 
-static void show_score(void)
+/* Round shown on screen: the one being played, or the last one at the end. */
+static uint8_t shown_round(void)
 {
-    show(1, PSTR("P1 %u  :  %u P2"), g.score[PLAYER_1], g.score[PLAYER_2]);
+    return g.match_over ? ROUNDS_PER_MATCH : (uint8_t)(g.rounds_played + 1);
 }
 
+static void show_score(void)
+{
+    show(1, PSTR("P1 %u  R%u/%u  %u P2"), g.score[PLAYER_1], shown_round(),
+         ROUNDS_PER_MATCH, g.score[PLAYER_2]);
+}
+
+/* NO_WINNER while rounds remain; then PLAYER_1, PLAYER_2 or TIE (a draw). */
 static int8_t match_winner(void)
 {
-    for (uint8_t p = 0; p < NUM_PLAYERS; p++) {
-        if (g.score[p] >= WINS_TO_MATCH) {
-            return (int8_t)p;
-        }
+    if (g.rounds_played < ROUNDS_PER_MATCH) {
+        return NO_WINNER;
     }
-    return NO_WINNER;
+    if (g.score[PLAYER_1] > g.score[PLAYER_2]) return PLAYER_1;
+    if (g.score[PLAYER_2] > g.score[PLAYER_1]) return PLAYER_2;
+    return TIE;
 }
 
 static void reset_match(void)
@@ -163,6 +173,7 @@ static void reset_match(void)
     for (uint8_t p = 0; p < NUM_PLAYERS; p++) {
         g.score[p] = 0;
     }
+    g.rounds_played = 0;
     g.match_over = false;
 }
 
@@ -213,7 +224,9 @@ static void show_idle_screen(void)
 {
     int8_t winner = match_winner();
 
-    if (g.match_over && winner != NO_WINNER) {
+    if (g.match_over && winner == TIE) {
+        show(0, PSTR("DRAW!        L%u"), g.level);
+    } else if (g.match_over && winner != NO_WINNER) {
         show(0, PSTR("P%u WINS!     L%u"), winner + 1, g.level);
     } else {
         show(0, PSTR("Press both   L%u"), g.level);
@@ -272,13 +285,19 @@ static int8_t pick_winner(uint8_t valid_presses, const uint32_t press_us[])
     return TIE;
 }
 
-/* After RESULT or FALSE_START: end of match, or back to IDLE for the next round. */
+/* After RESULT or FALSE_START: every round counts, whatever its result.
+ * After the last round: end of match; otherwise back to IDLE for the next. */
 static void end_round(void)
 {
+    g.rounds_played++;
+
     int8_t winner = match_winner();
-    if (winner != NO_WINNER) {
+    if (winner == TIE) {
         g.match_over = true;
-        report(PSTR("MATCH P%u"), winner + 1);
+        report(PSTR("MATCH DRAW %u-%u"), g.score[PLAYER_1], g.score[PLAYER_2]);
+    } else if (winner != NO_WINNER) {
+        g.match_over = true;
+        report(PSTR("MATCH P%u %u-%u"), winner + 1, g.score[PLAYER_1], g.score[PLAYER_2]);
     }
     enter_state(STATE_IDLE);
 }
@@ -292,7 +311,10 @@ static void enter_idle(void)
     g.start_presses = 0;
 
     int8_t winner = match_winner();
-    if (g.match_over && winner != NO_WINNER) {
+    if (g.match_over && winner == TIE) {
+        hal_leds_set(LED_WIN_P1, true);          /* a draw lights both */
+        hal_leds_set(LED_WIN_P2, true);
+    } else if (g.match_over && winner != NO_WINNER) {
         hal_leds_set(hal_leds_win_led((uint8_t)winner), true);
     }
     show_idle_screen();
