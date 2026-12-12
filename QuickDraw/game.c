@@ -1,10 +1,15 @@
 /*
  * game.c - the Quick Draw state machine.
  *
- *   IDLE --both press within 0.5 s--> COUNTDOWN --3 beeps--> WAIT_RANDOM
- *   WAIT_RANDOM --random time--> REACT (GO LED on)
- *   REACT --first valid press / 3 s timeout--> RESULT --2.5 s--> IDLE
- *   COUNTDOWN / WAIT_RANDOM / REACT --press before GO--> FALSE_START --2 s--> IDLE
+ *   IDLE --both press within 0.5 s (once per match)--> COUNTDOWN
+ *   COUNTDOWN --3 beeps--> WAIT_RANDOM --random time--> BLINKS
+ *   BLINKS --GO LED blinks with a beep; the last of 1..3 blinks--> REACT
+ *   REACT --each player presses as many times as the blinks; an answer is
+ *           final after 0.7 s without a press; first correct answer wins-->
+ *           RESULT --2 s--> WAIT_RANDOM of the next round, or IDLE after the last
+ *   COUNTDOWN / WAIT_RANDOM / BLINKS --press before the last blink--> FALSE_START
+ *           --2 s--> WAIT_RANDOM of the next round, or IDLE after the last
+ *   Between rounds there is no countdown: result + random wait = 3..7 s.
  *   any state --button held > 5 s--> ERROR --all buttons released--> IDLE
  *
  * Every state has an "enter" function (runs once) and an "update" function
@@ -32,6 +37,7 @@ typedef enum {
     STATE_IDLE,
     STATE_COUNTDOWN,
     STATE_WAIT_RANDOM,
+    STATE_BLINKS,
     STATE_REACT,
     STATE_RESULT,
     STATE_FALSE_START,
@@ -39,7 +45,7 @@ typedef enum {
 } GameState;
 
 /* Special values of round_winner besides PLAYER_1 / PLAYER_2 */
-#define NO_WINNER   (-1)    /* nobody pressed in time */
+#define NO_WINNER   (-1)    /* nobody gave the right answer in time */
 #define TIE         (-2)    /* both presses got the same timestamp,
                                or a match that ended with equal scores */
 
@@ -54,7 +60,6 @@ typedef struct {
     uint8_t   rounds_played;
     bool      match_over;
     uint8_t   level;
-    uint8_t   pot_level;
     uint32_t  best_us;                   /* 0 = no record yet */
 
     /* Start: both players press within START_WINDOW_US */
@@ -64,7 +69,12 @@ typedef struct {
     /* Current round */
     uint8_t   countdown_step;
     uint32_t  wait_ms;
+    uint8_t   blinks_target;             /* 1..3: presses each player needs */
+    uint8_t   blinks_done;
     uint32_t  go_us;                     /* micros() when the GO LED went on */
+    uint8_t   press_count[NUM_PLAYERS];  /* presses since GO */
+    uint32_t  last_press_us[NUM_PLAYERS];
+    uint8_t   answer_over;               /* one bit per player whose answer is judged */
     int8_t    round_winner;              /* PLAYER_1, PLAYER_2, NO_WINNER or TIE */
     uint32_t  reaction_us;
     uint8_t   early_presses;             /* one bit per player who pressed before GO */
@@ -73,7 +83,6 @@ typedef struct {
     /* Periodic tasks */
     uint32_t  last_activity_ms;
     uint32_t  last_display_ms;
-    uint32_t  last_pot_ms;
     uint32_t  last_blink_ms;
     bool      blink_on;
 
@@ -111,6 +120,7 @@ static const char *state_name_P(GameState state)
     case STATE_IDLE:        return PSTR("IDLE");
     case STATE_COUNTDOWN:   return PSTR("COUNTDOWN");
     case STATE_WAIT_RANDOM: return PSTR("WAIT_RANDOM");
+    case STATE_BLINKS:      return PSTR("BLINKS");
     case STATE_REACT:       return PSTR("REACT");
     case STATE_RESULT:      return PSTR("RESULT");
     case STATE_FALSE_START: return PSTR("FALSE_START");
@@ -187,36 +197,12 @@ static void note_activity(void)
 /* ================================================================== */
 /* Difficulty level                                                    */
 /* ================================================================== */
-static void wait_range_ms(uint8_t level, uint16_t *min_ms, uint16_t *max_ms)
+static void blink_times_ms(uint8_t level, uint16_t *on_ms, uint16_t *off_ms)
 {
     switch (level) {
-    case 1:  *min_ms = WAIT_L1_MIN_MS; *max_ms = WAIT_L1_MAX_MS; break;
-    case 2:  *min_ms = WAIT_L2_MIN_MS; *max_ms = WAIT_L2_MAX_MS; break;
-    default: *min_ms = WAIT_L3_MIN_MS; *max_ms = WAIT_L3_MAX_MS; break;
-    }
-}
-
-static uint8_t level_from_pot_plain(uint16_t raw)
-{
-    if (raw < POT_LEVEL2_FROM) return 1;
-    if (raw < POT_LEVEL3_FROM) return 2;
-    return 3;
-}
-
-/* Changes level only after the knob passes a border by POT_HYSTERESIS. */
-static uint8_t level_from_pot(uint16_t raw, uint8_t current)
-{
-    uint8_t plain = level_from_pot_plain(raw);
-    if (plain == current) {
-        return current;
-    }
-
-    if (plain > current) {
-        uint16_t border = (current == 1) ? POT_LEVEL2_FROM : POT_LEVEL3_FROM;
-        return (raw >= border + POT_HYSTERESIS) ? plain : current;
-    } else {
-        uint16_t border = (current == 3) ? POT_LEVEL3_FROM : POT_LEVEL2_FROM;
-        return (raw + POT_HYSTERESIS < border) ? plain : current;
+    case 1:  *on_ms = BLINK_L1_ON_MS; *off_ms = BLINK_L1_OFF_MS; break;
+    case 2:  *on_ms = BLINK_L2_ON_MS; *off_ms = BLINK_L2_OFF_MS; break;
+    default: *on_ms = BLINK_L3_ON_MS; *off_ms = BLINK_L3_OFF_MS; break;
     }
 }
 
@@ -234,7 +220,7 @@ static void show_idle_screen(void)
     show_score();
 }
 
-/* The last change wins: a LEVEL command or a turn of the knob. */
+/* Set by the LEVEL command. */
 static void set_level(uint8_t level)
 {
     g.level = level;
@@ -286,7 +272,8 @@ static int8_t pick_winner(uint8_t valid_presses, const uint32_t press_us[])
 }
 
 /* After RESULT or FALSE_START: every round counts, whatever its result.
- * After the last round: end of match; otherwise back to IDLE for the next. */
+ * After the last round: end of match (IDLE); otherwise the next round
+ * starts by itself, with no need to press both buttons again. */
 static void end_round(void)
 {
     g.rounds_played++;
@@ -299,7 +286,7 @@ static void end_round(void)
         g.match_over = true;
         report(PSTR("MATCH P%u %u-%u"), winner + 1, g.score[PLAYER_1], g.score[PLAYER_2]);
     }
-    enter_state(STATE_IDLE);
+    enter_state(g.match_over ? STATE_IDLE : STATE_WAIT_RANDOM);
 }
 
 /* ================================================================== */
@@ -393,14 +380,15 @@ static void update_countdown(const ButtonEvents *events)
 /* ================================================================== */
 /* State: WAIT_RANDOM                                                  */
 /* ================================================================== */
+/* The result was already shown for RESULT_SHOW_MS, so the pause between
+ * rounds is ROUND_PAUSE_MIN_MS..ROUND_PAUSE_MAX_MS in total. */
 static void enter_wait_random(void)
 {
-    uint16_t min_ms, max_ms;
-    wait_range_ms(g.level, &min_ms, &max_ms);
-
-    g.wait_ms = min_ms + (uint32_t)(random() % (max_ms - min_ms + 1));
+    uint32_t pause_ms = ROUND_PAUSE_MIN_MS +
+                        (uint32_t)random() % (ROUND_PAUSE_MAX_MS - ROUND_PAUSE_MIN_MS + 1);
+    g.wait_ms = pause_ms - RESULT_SHOW_MS;
     hal_leds_set_all(false);
-    show(0, PSTR("Wait for GO..."));
+    show(0, PSTR("Count blinks!"));
 }
 
 static void update_wait_random(const ButtonEvents *events)
@@ -410,7 +398,62 @@ static void update_wait_random(const ButtonEvents *events)
         return;
     }
     if (ms_in_state() >= g.wait_ms) {
+        enter_state(STATE_BLINKS);
+    }
+}
+
+/* ================================================================== */
+/* State: BLINKS                                                       */
+/* ================================================================== */
+/* One blink: GO LED on with a beep. It goes off in update_blinks/update_react. */
+static void blink_start(void)
+{
+    uint16_t on_ms, off_ms;
+    blink_times_ms(g.level, &on_ms, &off_ms);
+
+    g.blink_on      = true;
+    g.last_blink_ms = millis();
+    hal_leds_set(LED_GO, true);
+    hal_buzzer_beep(TONE_GO_HZ, on_ms);
+}
+
+/* The last blink starts the REACT state: from then on, presses count. */
+static void next_blink(void)
+{
+    g.blinks_done++;
+    if (g.blinks_done >= g.blinks_target) {
         enter_state(STATE_REACT);
+    } else {
+        blink_start();
+    }
+}
+
+static void enter_blinks(void)
+{
+    g.blinks_target = BLINKS_MIN + (uint8_t)(random() % (BLINKS_MAX - BLINKS_MIN + 1));
+    g.blinks_done   = 0;
+    next_blink();
+}
+
+static void update_blinks(const ButtonEvents *events)
+{
+    if (events->flags & EVENT_PRESS_ANY) {
+        false_start(events->flags & EVENT_PRESS_ANY);
+        return;
+    }
+
+    uint16_t on_ms, off_ms;
+    blink_times_ms(g.level, &on_ms, &off_ms);
+
+    uint32_t now     = millis();
+    uint32_t elapsed = now - g.last_blink_ms;
+
+    if (g.blink_on && elapsed >= on_ms) {
+        g.blink_on      = false;
+        g.last_blink_ms = now;
+        hal_leds_set(LED_GO, false);
+    } else if (!g.blink_on && elapsed >= off_ms) {
+        next_blink();
     }
 }
 
@@ -419,56 +462,104 @@ static void update_wait_random(const ButtonEvents *events)
 /* ================================================================== */
 static void enter_react(void)
 {
-    hal_leds_set(LED_GO, true);
+    for (uint8_t p = 0; p < NUM_PLAYERS; p++) {
+        g.press_count[p] = 0;
+    }
+    g.answer_over = 0;
+
+    blink_start();                   /* the last blink */
     g.go_us = micros();              /* reaction time is measured from here */
-    hal_buzzer_beep(TONE_GO_HZ, TONE_SHORT_MS);
     /* The display is not touched in this state (see refresh_display). */
+}
+
+/* True while a player has pressed but the answer is not final yet. */
+static bool answer_pending(void)
+{
+    for (uint8_t p = 0; p < NUM_PLAYERS; p++) {
+        if (g.press_count[p] > 0 && !(g.answer_over & player_bit(p))) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static void update_react(const ButtonEvents *events)
 {
     uint8_t presses = events->flags & EVENT_PRESS_ANY;
 
-    if (presses == 0) {
-        if (ms_in_state() >= REACT_TIMEOUT_MS) {
-            finish_round(NO_WINNER, 0);
+    /* End of the last blink. */
+    if (g.blink_on) {
+        uint16_t on_ms, off_ms;
+        blink_times_ms(g.level, &on_ms, &off_ms);
+        if (millis() - g.last_blink_ms >= on_ms) {
+            g.blink_on = false;
+            hal_leds_set(LED_GO, false);
         }
-        return;
     }
 
-    /* A press stamped before go_us happened just before the GO LED: it is early. */
+    /* 1. Count presses. One stamped before go_us came just before GO: early. */
     uint8_t early = 0;
-    uint8_t valid = 0;
     for (uint8_t p = 0; p < NUM_PLAYERS; p++) {
-        if (presses & player_bit(p)) {
-            if ((int32_t)(events->press_us[p] - g.go_us) < 0) {
-                early |= player_bit(p);
-            } else {
-                valid |= player_bit(p);
-            }
+        if (!(presses & player_bit(p))) {
+            continue;
+        }
+        if ((int32_t)(events->press_us[p] - g.go_us) < 0) {
+            early |= player_bit(p);
+            continue;
+        }
+        if (g.answer_over & player_bit(p)) {
+            continue;                                  /* already judged */
+        }
+        g.press_count[p]++;
+        g.last_press_us[p] = events->press_us[p];
+        if (g.press_count[p] > g.blinks_target) {
+            g.answer_over |= player_bit(p);            /* too many presses: out */
         }
     }
-
-    if (valid == 0) {
+    if (early != 0 && g.press_count[PLAYER_1] == 0 && g.press_count[PLAYER_2] == 0) {
         false_start(early);
         return;
     }
 
-    /* If one player was early and the other valid, the valid player wins. */
-    int8_t winner = pick_winner(valid, events->press_us);
-    if (winner == TIE) {
-        finish_round(TIE, 0);
+    /* 2. An answer is final after ANSWER_LOCK_US with no press. Answers become
+     *    final in the order of their last press, so the first correct one wins. */
+    uint32_t now_us  = micros();
+    uint8_t  correct = 0;
+    for (uint8_t p = 0; p < NUM_PLAYERS; p++) {
+        if ((g.answer_over & player_bit(p)) || g.press_count[p] == 0) {
+            continue;
+        }
+        if (now_us - g.last_press_us[p] < ANSWER_LOCK_US) {
+            continue;
+        }
+        g.answer_over |= player_bit(p);
+        if (g.press_count[p] == g.blinks_target) {
+            correct |= player_bit(p);
+        }
+    }
+
+    if (correct != 0) {
+        int8_t winner = pick_winner(correct, g.last_press_us);
+        if (winner == TIE) {
+            finish_round(TIE, 0);
+            return;
+        }
+        hal_leds_win_on_fast((uint8_t)winner);       /* first the LED (10 ms target) */
+
+        /* Measured from the moment the answer became final. */
+        uint32_t led_latency_us = micros() - (g.last_press_us[winner] + ANSWER_LOCK_US);
+        if (led_latency_us > g.max_win_led_us) {
+            g.max_win_led_us = led_latency_us;
+        }
+        finish_round(winner, g.last_press_us[winner] - g.go_us);
         return;
     }
 
-    hal_leds_win_on_fast((uint8_t)winner);           /* first the LED (10 ms target) */
-
-    uint32_t led_latency_us = micros() - events->press_us[winner];
-    if (led_latency_us > g.max_win_led_us) {
-        g.max_win_led_us = led_latency_us;
+    /* 3. Nobody can win any more: both answers judged, or time is up. */
+    if (g.answer_over == EVENT_PRESS_ANY ||
+        (ms_in_state() >= REACT_TIMEOUT_MS && !answer_pending())) {
+        finish_round(NO_WINNER, 0);
     }
-
-    finish_round(winner, events->press_us[winner] - g.go_us);
 }
 
 /* ================================================================== */
@@ -486,14 +577,16 @@ static void enter_result(void)
         hal_leds_set(hal_leds_win_led(winner), true);
         hal_buzzer_beep(TONE_WIN_HZ, TONE_LONG_MS);
         show(0, PSTR("P%u wins %lu ms"), winner + 1, ms);
-        report(PSTR("ROUND P%u %lu ms SCORE %u-%u"),
-               winner + 1, ms, g.score[PLAYER_1], g.score[PLAYER_2]);
+        report(PSTR("ROUND P%u %lu ms BLINKS %u SCORE %u-%u"),
+               winner + 1, ms, g.blinks_target, g.score[PLAYER_1], g.score[PLAYER_2]);
     } else if (g.round_winner == TIE) {
         show(0, PSTR("Tie!"));
-        report(PSTR("ROUND TIE SCORE %u-%u"), g.score[PLAYER_1], g.score[PLAYER_2]);
+        report(PSTR("ROUND TIE BLINKS %u SCORE %u-%u"),
+               g.blinks_target, g.score[PLAYER_1], g.score[PLAYER_2]);
     } else {
-        show(0, PSTR("No press"));
-        report(PSTR("ROUND NO_PRESS SCORE %u-%u"), g.score[PLAYER_1], g.score[PLAYER_2]);
+        show(0, PSTR("Nobody! It was %u"), g.blinks_target);
+        report(PSTR("ROUND NO_WINNER BLINKS %u SCORE %u-%u"),
+               g.blinks_target, g.score[PLAYER_1], g.score[PLAYER_2]);
     }
 }
 
@@ -585,17 +678,19 @@ static void enter_state(GameState next)
     g.state          = next;
     g.state_start_ms = millis();
 
+    /* Reported first: an enter function may move on at once (one blink -> REACT). */
+    report(PSTR("STATE %S"), state_name_P(next));
+
     switch (next) {
     case STATE_IDLE:        enter_idle();        break;
     case STATE_COUNTDOWN:   enter_countdown();   break;
     case STATE_WAIT_RANDOM: enter_wait_random(); break;
+    case STATE_BLINKS:      enter_blinks();      break;
     case STATE_REACT:       enter_react();       break;
     case STATE_RESULT:      enter_result();      break;
     case STATE_FALSE_START: enter_false_start(); break;
     case STATE_ERROR:       enter_error();       break;
     }
-
-    report(PSTR("STATE %S"), state_name_P(next));
 }
 
 static void update_state(const ButtonEvents *events)
@@ -604,6 +699,7 @@ static void update_state(const ButtonEvents *events)
     case STATE_IDLE:        update_idle(events);        break;
     case STATE_COUNTDOWN:   update_countdown(events);   break;
     case STATE_WAIT_RANDOM: update_wait_random(events); break;
+    case STATE_BLINKS:      update_blinks(events);      break;
     case STATE_REACT:       update_react(events);       break;
     case STATE_RESULT:      update_result();            break;  /* presses ignored */
     case STATE_FALSE_START: update_false_start();       break;  /* presses ignored */
@@ -664,22 +760,6 @@ static void handle_command(void)
 /* ================================================================== */
 /* Periodic tasks                                                      */
 /* ================================================================== */
-static void sample_pot(uint32_t now)
-{
-    if (now - g.last_pot_ms < POT_SAMPLE_MS) {
-        return;
-    }
-    g.last_pot_ms = now;
-
-    uint8_t level = level_from_pot(hal_analog_read_pot(), g.pot_level);
-    if (level != g.pot_level) {
-        g.pot_level = level;
-        set_level(level);
-        report(PSTR("LEVEL %u (POT)"), level);
-        note_activity();
-    }
-}
-
 static void refresh_display(uint32_t now)
 {
     /* No I2C traffic while waiting for the reaction: the winner LED must not wait for the LCD. */
@@ -708,8 +788,7 @@ void game_init(void)
 {
     srandom(hal_analog_read_noise() ^ micros());
 
-    g.pot_level        = level_from_pot_plain(hal_analog_read_pot());
-    g.level            = g.pot_level;
+    g.level            = LEVEL_DEFAULT;
     g.last_activity_ms = millis();
     reset_match();
 
@@ -736,7 +815,6 @@ void game_update(void)
 
     /* 2. Everything else, each at its own rate. */
     handle_command();
-    sample_pot(now);
     refresh_display(now);
     manage_backlight(now);
 }

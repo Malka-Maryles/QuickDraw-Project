@@ -1,5 +1,5 @@
 /*
- * hal_analog.h - ADC inputs: the difficulty potentiometer and a noise pin.
+ * hal_analog.h - ADC input: an unconnected noise pin for the random seed.
  */
 #ifndef HAL_ANALOG_H
 #define HAL_ANALOG_H
@@ -11,9 +11,6 @@ extern "C" {
 #endif
 
 void     hal_analog_init(void);
-
-/* Potentiometer position, 0..1023. */
-uint16_t hal_analog_read_pot(void);
 
 /* Reading of an unconnected pin - used only to seed the random generator. */
 uint16_t hal_analog_read_noise(void);
