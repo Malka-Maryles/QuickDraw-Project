@@ -24,7 +24,6 @@
 #define PIN_LED_WIN_P1     5        /* PORTD bit 5 (see hal_leds.c) */
 #define PIN_LED_WIN_P2     6        /* PORTD bit 6 (see hal_leds.c) */
 #define PIN_BUZZER         8        /* tone() uses Timer2 */
-#define PIN_POT            PIN_A0   /* potentiometer -> ADC */
 #define PIN_RANDOM_NOISE   PIN_A1   /* left unconnected: noise for the random seed */
 /* A4 (SDA) and A5 (SCL) are used by the I2C display. */
 
@@ -53,11 +52,19 @@
 #define COUNTDOWN_STEPS        3
 #define COUNTDOWN_STEP_MS      1000UL
 #define COUNTDOWN_FLASH_MS     200UL    /* LEDs on at the start of each step */
-#define REACT_TIMEOUT_MS       3000UL   /* nobody pressed after GO */
+#define REACT_TIMEOUT_MS       5000UL   /* nobody answered after GO */
 #define RESULT_SHOW_MS         2500UL
 #define FALSE_START_SHOW_MS    2000UL
 #define STUCK_LIMIT_MS         5000UL   /* held longer than this = stuck button */
 #define ERROR_BLINK_MS         250UL
+
+/* Blink challenge: the GO LED blinks BLINKS_MIN..BLINKS_MAX times, then stays
+ * on with a beep. Each player then presses exactly that many times. */
+#define BLINKS_MIN             1
+#define BLINKS_MAX             3
+#define BLINK_ON_MS            300UL
+#define BLINK_OFF_MS           400UL
+#define ANSWER_LOCK_US         700000UL  /* 0.7 s with no press = answer is final */
 
 /* Random wait before GO, per difficulty level */
 #define WAIT_L1_MIN_MS         4000     /* level 1 - easy   */
@@ -71,17 +78,14 @@
 /* Periodic tasks (milliseconds)                                      */
 /* ------------------------------------------------------------------ */
 #define DISPLAY_REFRESH_MS     500UL     /* 2 times per second */
-#define POT_SAMPLE_MS          100UL     /* 10 times per second */
 #define BACKLIGHT_TIMEOUT_MS   60000UL   /* backlight off after 1 min idle */
 
 /* ------------------------------------------------------------------ */
-/* Potentiometer -> level (ADC reads 0..1023)                         */
+/* Difficulty level (changed with the LEVEL command on the UART)       */
 /* ------------------------------------------------------------------ */
 #define LEVEL_MIN              1
 #define LEVEL_MAX              3
-#define POT_LEVEL2_FROM        341
-#define POT_LEVEL3_FROM        682
-#define POT_HYSTERESIS         24       /* stops the level flickering on a border */
+#define LEVEL_DEFAULT          2
 
 /* ------------------------------------------------------------------ */
 /* Sounds                                                             */
